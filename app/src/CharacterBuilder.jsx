@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import styles from './App.module.css';
 import bStyles from './CharacterBuilder.module.css';
-import { rollStat, formatUpp, modifier, STAT_METHODS, PSI_OPTIONS } from './generators/stats.js';
+import { rollStat, rollPsiValue, formatUpp, modifier, STAT_METHODS, PSI_OPTIONS } from './generators/stats.js';
 import {
   CAREER_EXPANSIONS, CAMPAIGN_MODES, WORLDS, ETHNICITIES, GENDERS,
   careerCatalog, careerGroups, rankTitle,
@@ -155,7 +155,7 @@ export function CharacterBuilder({ onViewCharacter }) {
     const newAcc = makeAcc(opts);
     acc.current = newAcc;
     const stats = Object.fromEntries(STAT_NAMES.map((s) => [s, rollStat(newAcc.rng, opts.method)]));
-    stats.Psi = rollStat(newAcc.rng, opts.method);
+    stats.Psi = rollPsiValue(newAcc.rng, opts.method, opts.psi, stats);
     setRolledStats(stats);
     setPhase('stats');
     setPhaseData(null);
@@ -164,7 +164,7 @@ export function CharacterBuilder({ onViewCharacter }) {
   function handleRerollAll() {
     const a = acc.current;
     const newStats = Object.fromEntries(STAT_NAMES.map((s) => [s, rollStat(a.rng, a.options.method)]));
-    newStats.Psi = rollStat(a.rng, a.options.method);
+    newStats.Psi = rollPsiValue(a.rng, a.options.method, a.options.psi, newStats);
     setRolledStats(newStats);
   }
 
@@ -2215,9 +2215,14 @@ function EquipmentPhase({ data, onConfirm, onReroll, onSkip }) {
               role="checkbox"
               aria-checked={checked.has(`kit-${i}`)}
               tabIndex={0}
-              onKeyDown={(e) => e.key === ' ' && toggle(`kit-${i}`)}
+              onKeyDown={(e) => {
+                if (e.key === ' ') {
+                  e.preventDefault();
+                  toggle(`kit-${i}`);
+                }
+              }}
             >
-              <input type="checkbox" checked={checked.has(`kit-${i}`)} onChange={() => toggle(`kit-${i}`)} tabIndex={-1} />
+              <input type="checkbox" checked={checked.has(`kit-${i}`)} onClick={(e) => e.stopPropagation()} onChange={() => toggle(`kit-${i}`)} tabIndex={-1} />
               <div>
                 <div className={bStyles.equipmentItemName}>{item.name}</div>
                 {item.tags?.length > 0 && <div className={bStyles.equipmentItemTags}>{item.tags.join(', ')}</div>}
@@ -2232,9 +2237,14 @@ function EquipmentPhase({ data, onConfirm, onReroll, onSkip }) {
               role="checkbox"
               aria-checked={checked.has('weapon')}
               tabIndex={0}
-              onKeyDown={(e) => e.key === ' ' && toggle('weapon')}
+              onKeyDown={(e) => {
+                if (e.key === ' ') {
+                  e.preventDefault();
+                  toggle('weapon');
+                }
+              }}
             >
-              <input type="checkbox" checked={checked.has('weapon')} onChange={() => toggle('weapon')} tabIndex={-1} />
+              <input type="checkbox" checked={checked.has('weapon')} onClick={(e) => e.stopPropagation()} onChange={() => toggle('weapon')} tabIndex={-1} />
               <div>
                 <div className={bStyles.equipmentItemName}>{weapon.name}</div>
                 {weapon.tags?.length > 0 && <div className={bStyles.equipmentItemTags}>{weapon.tags.join(', ')}</div>}

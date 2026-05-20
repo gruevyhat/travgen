@@ -1,0 +1,21 @@
+import { describe, expect, it } from 'vitest';
+import { generateWorld } from './world.js';
+
+describe('world generator', () => {
+  it('keeps generated UWPs in fixed-width extended hex form', () => {
+    for (let index = 0; index < 200; index += 1) {
+      const world = generateWorld({ seed: `world-${index}` });
+
+      expect(world.upp).toMatch(/^[A-EX][0-9A-Z]{6}-[0-9A-Z]$/);
+    }
+  });
+
+  it('uses Traveller ehex that skips I and O for values ≥ 18', () => {
+    // world-1078 produces law=18; correct Traveller ehex is J (not I, which toString(36) gives)
+    const world = generateWorld({ seed: 'world-1078' });
+    expect(world.law).toBe(18);
+    expect(world.upp).not.toMatch(/[IO]/);
+    const lawChar = world.upp.slice(6, 7);
+    expect(lawChar).toBe('J');
+  });
+});

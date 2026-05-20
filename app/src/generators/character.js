@@ -4,7 +4,7 @@ import { addSkill, choice, learnSkills, sample, titleCase } from './helpers.js';
 import { generateName, ETHNICITIES, GENDERS } from './names.js';
 import { createRng, normalizeSeed } from './random.js';
 import { d3, d6 } from './dice.js';
-import { formatUpp, generateStats, modifier, parseUpp, rollStat } from './stats.js';
+import { formatUpp, generateStats, modifier, parseUpp, rollPsiValue } from './stats.js';
 import { generateSpacecraft } from './spacecraft.js';
 import { generateWorldFromRng, deriveEthnicity } from './world.js';
 export { deriveEthnicity } from './world.js';
@@ -48,9 +48,7 @@ const DRAFT_TABLE = [
   ['Scout', null],
   ['Agent', 'Law Enforcement'],
 ];
-const localCareerTableModules = import.meta.glob('../data/coreCareerTables.local.json', { eager: true });
-const localCareerTableMod = localCareerTableModules['../data/coreCareerTables.local.json'];
-const localCareerTables = localCareerTableMod?.default ?? localCareerTableMod ?? null;
+const localCareerTables = loadLocalCareerTables();
 const EXPANSIONS = {
   psion: 'PSION',
   chthonianStars: 'CHTHONIAN_STARS',
@@ -62,6 +60,27 @@ const EXPANSIONS = {
   scoutBook: 'SCOUT_BOOK',
   merchantPrince: 'MERCHANT_PRINCE',
 };
+
+const GENERIC_CAREER_EVENTS = [
+  { min: 2, max: 2, label: 'Career crisis', effect: 'enemy_or_injury' },
+  { min: 3, max: 3, label: 'Difficult assignment', effect: 'career_skill' },
+  { min: 4, max: 4, label: 'Professional contact', effect: 'contact' },
+  { min: 5, max: 5, label: 'Specialist training', effect: 'career_skill' },
+  { min: 6, max: 6, label: 'Life event', effect: 'life_event' },
+  { min: 7, max: 7, label: 'Routine service', effect: 'career_skill' },
+  { min: 8, max: 8, label: 'Useful contact', effect: 'contact' },
+  { min: 9, max: 9, label: 'Notable success', effect: 'advancement_bonus' },
+  { min: 10, max: 10, label: 'Patron noticed your work', effect: 'patron' },
+  { min: 11, max: 11, label: 'Rivalry', effect: 'rival' },
+  { min: 12, max: 12, label: 'Major achievement', effect: 'advancement_bonus' },
+];
+
+function loadLocalCareerTables() {
+  if (!import.meta.env?.DEV) return null;
+  const modules = import.meta.glob('../data/coreCareerTables.local.json', { eager: true });
+  const mod = modules['../data/coreCareerTables.local.json'];
+  return mod?.default ?? mod ?? null;
+}
 
 export const CORE_SKILLS = [
   'Admin', 'Advocate', 'Animals', 'Art', 'Astrogation', 'Athletics',
@@ -131,9 +150,7 @@ export function generateCharacter(options = {}) {
   );
   const name = options.name || generateName(rng, { ethnicity, gender });
   const termsRequested = clampInt(options.terms, 1, 8, 3);
-  const stats = options.upp
-    ? { ...parseUpp(options.upp).values, Psi: rollStat(rng, options.method || 'normal') }
-    : { ...generateStats({ method: options.method || 'normal', psi: options.psi || '', seed }).values, Psi: rollStat(rng, options.method || 'normal') };
+  const stats = statsFromOptions(options, seed, rng);
   const skills = {};
   const history = [`BACKGROUND`, ` Starting UPP: ${formatUpp(stats)} [${averageCore(stats).toFixed(1)}]`];
   const terms = [];
@@ -572,6 +589,20 @@ function buildFallbackCareers(expansions) {
     return fallback.filter((career) => career !== 'Drifter').concat(['Wanderer', 'Scavenger']);
   }
   return fallback;
+}
+
+function statsFromOptions(options, seed, rng) {
+  const method = options.method || 'normal';
+  const psi = options.psi || '';
+  if (options.upp) {
+    const parsed = parseUpp(options.upp);
+    return {
+      ...parsed.values,
+      Psi: parsed.psiValue ?? rollPsiValue(rng, method, psi, parsed.values),
+    };
+  }
+  const generated = generateStats({ method, psi, seed });
+  return { ...generated.values, Psi: generated.psiValue };
 }
 
 function backgroundSkillCount(education) {
@@ -1159,7 +1190,7 @@ function displayRuleText(text) {
 function resolveCareerEvent(rng, roll, stats, skills, career, spec, state, history, choices = {}) {
   const localEntry = localCareerEntry(career, 'events', roll);
   if (!localEntry) {
-    throw new Error(`Missing career-specific event text for ${career} event ${roll}`);
+    return resolveStructuredCareerEvent(rng, roll, stats, skills, career, spec, state, history);
   }
   const raw = applyRawTableText(rng, localEntry.text, stats, skills, career, spec, state, history, 'event', choices);
   const localText = raw.replacementText ?? displayRuleText(localEntry.text);
@@ -1176,6 +1207,27 @@ function resolveCareerEvent(rng, roll, stats, skills, career, spec, state, histo
     checks: raw.checks ?? [],
     nested: raw.nested ?? [],
     applied: raw.applied ?? [],
+  };
+}
+
+function resolveStructuredCareerEvent(rng, roll, stats, skills, career, spec, state, history) {
+  const entry = lookupRange(GENERIC_CAREER_EVENTS, roll) ?? GENERIC_CAREER_EVENTS[5];
+  const before = snapshotEffectState(stats, skills, state);
+  const generic = applyRuleEffect(rng, entry.effect, stats, skills, career, spec, state, history);
+  const applied = diffEffectState(before, stats, skills, state);
+  return {
+    roll,
+    label: entry.label,
+    text: null,
+    effect: entry.effect,
+    source: 'event',
+    tableSource: 'structured-fallback',
+    advancementDm: entry.effect === 'advancement_bonus' ? 1 : 0,
+    automaticPromotion: false,
+    automaticCommission: false,
+    checks: generic.checks ?? [],
+    nested: generic.nested ?? [],
+    applied,
   };
 }
 

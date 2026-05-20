@@ -37,8 +37,10 @@ const WORLD_SYLLABLES = [
   'fir', 'gon', 'hux', 'isp', 'jek', 'kol', 'lun', 'mav', 'nex', 'oth',
 ];
 
-function hex(value) {
-  return Math.max(0, value).toString(16).toUpperCase();
+const EHEX = '0123456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+
+function ehex(value) {
+  return EHEX[Math.min(EHEX.length - 1, Math.max(0, Math.trunc(value)))];
 }
 
 function lookupRange(table, roll) {
@@ -124,7 +126,7 @@ function buildWorldFromRng(rng, name) {
   const techLevel = Math.max(0, d6(rng) + starportTechModifier(starport) + populationTechModifier(population));
   const tradeCodes = tradeCodesFor({ size, atmosphere, hydrographics, population, techLevel });
   const backgroundSkills = backgroundSkillsFor(tradeCodes);
-  const upp = `${starport.replace('Class ', '')}${hex(size)}${hex(atmosphere)}${hex(hydrographics)}${hex(population)}${hex(government)}${hex(law)}-${hex(techLevel)}`;
+  const upp = `${starport.replace('Class ', '')}${ehex(size)}${ehex(atmosphere)}${ehex(hydrographics)}${ehex(population)}${ehex(government)}${ehex(law)}-${ehex(techLevel)}`;
   return {
     mode: 'standard',
     name,

@@ -21,14 +21,157 @@ import { CharacterBuilder } from './CharacterBuilder.jsx';
 
 const GENERATORS = ['Character', 'Build', 'Spaceship', 'World', 'Adventure'];
 
-function toolFromUrl() {
-  const param = new URLSearchParams(window.location.search).get('tool') ?? '';
+const DEFAULT_EXPANSIONS = {
+  psion: false,
+  chthonianStars: false,
+  dilettante: false,
+  agent: false,
+  scoundrel: false,
+  mercenary: false,
+  highGuard: false,
+  scoutBook: false,
+  merchantPrince: false,
+};
+
+const DEFAULT_CHARACTER_FORM = {
+  seed: '',
+  method: 'normal',
+  psi: '',
+  terms: 3,
+  name: '',
+  gender: '',
+  ethnicity: '',
+  homeworld: '',
+  campaignMode: 'standard',
+  upp: '',
+  careerPlan: [],
+  randAge: false,
+  personality: true,
+  showHistory: false,
+  expansions: DEFAULT_EXPANSIONS,
+};
+
+const DEFAULT_SPACESHIP_FORM = { type: '', seed: '' };
+const DEFAULT_WORLD_FORM = { name: '', seed: '' };
+const DEFAULT_ADVENTURE_FORM = { seed: '' };
+
+function currentSearch() {
+  return typeof window === 'undefined' ? '' : window.location.search;
+}
+
+function toolFromSearch(search = currentSearch()) {
+  const param = new URLSearchParams(search).get('tool') ?? '';
   const match = GENERATORS.find((g) => g.toLowerCase() === param.toLowerCase());
   return match ?? 'Character';
 }
 
 function toolHref(gen) {
   return `?tool=${gen.toLowerCase()}`;
+}
+
+function boolParam(value) {
+  return value === '1' || value === 'true';
+}
+
+function parseTerms(value) {
+  return Math.max(1, Math.min(8, Number.parseInt(value, 10) || 3));
+}
+
+function parseCareerPath(path = '') {
+  if (!path) return [];
+  return path.split('::').map((term) => {
+    const [career = '', spec = ''] = term.split(':');
+    return { career, spec };
+  });
+}
+
+function careerPlanToPath(plan = [], terms = 3) {
+  const normalized = normalizeCareerPlan(plan, terms);
+  if (!normalized.some((term) => term.career || term.spec)) return '';
+  return normalized.map((term) => `${term.career ?? ''}:${term.spec ?? ''}`).join('::');
+}
+
+export function appStateFromSearch(search = currentSearch()) {
+  const params = new URLSearchParams(search);
+  const active = toolFromSearch(search);
+  const expKeys = new Set((params.get('exp') ?? '').split(',').filter(Boolean));
+  const terms = parseTerms(params.get('terms') ?? DEFAULT_CHARACTER_FORM.terms);
+  const characterForm = {
+    ...DEFAULT_CHARACTER_FORM,
+    seed: params.get('seed') ?? DEFAULT_CHARACTER_FORM.seed,
+    method: params.get('method') ?? DEFAULT_CHARACTER_FORM.method,
+    psi: params.get('psi') ?? DEFAULT_CHARACTER_FORM.psi,
+    terms,
+    name: params.get('name') ?? DEFAULT_CHARACTER_FORM.name,
+    gender: params.get('gender') ?? DEFAULT_CHARACTER_FORM.gender,
+    ethnicity: params.get('ethnicity') ?? DEFAULT_CHARACTER_FORM.ethnicity,
+    homeworld: params.get('homeworld') ?? DEFAULT_CHARACTER_FORM.homeworld,
+    campaignMode: params.get('campaign') ?? DEFAULT_CHARACTER_FORM.campaignMode,
+    upp: params.get('upp') ?? DEFAULT_CHARACTER_FORM.upp,
+    careerPlan: parseCareerPath(params.get('path') ?? ''),
+    randAge: boolParam(params.get('randAge')),
+    personality: params.has('personality') ? boolParam(params.get('personality')) : DEFAULT_CHARACTER_FORM.personality,
+    showHistory: boolParam(params.get('history')),
+    expansions: Object.fromEntries(Object.keys(DEFAULT_EXPANSIONS).map((key) => [key, expKeys.has(key)])),
+  };
+  const spaceshipForm = {
+    ...DEFAULT_SPACESHIP_FORM,
+    seed: params.get('seed') ?? DEFAULT_SPACESHIP_FORM.seed,
+    type: params.get('type') ?? DEFAULT_SPACESHIP_FORM.type,
+  };
+  const worldForm = {
+    ...DEFAULT_WORLD_FORM,
+    seed: params.get('seed') ?? DEFAULT_WORLD_FORM.seed,
+    name: params.get('name') ?? DEFAULT_WORLD_FORM.name,
+  };
+  const adventureForm = {
+    ...DEFAULT_ADVENTURE_FORM,
+    seed: params.get('seed') ?? DEFAULT_ADVENTURE_FORM.seed,
+  };
+  return { active, characterForm, spaceshipForm, worldForm, adventureForm };
+}
+
+export function queryForActiveState(active, forms, generated = {}) {
+  const params = new URLSearchParams({ tool: active.toLowerCase() });
+  if (active === 'Spaceship') {
+    const form = forms.spaceshipForm ?? DEFAULT_SPACESHIP_FORM;
+    const seed = generated.spaceship?.seed ?? form.seed;
+    if (seed) params.set('seed', seed);
+    if (form.type) params.set('type', form.type);
+  } else if (active === 'World') {
+    const form = forms.worldForm ?? DEFAULT_WORLD_FORM;
+    const seed = generated.world?.seed ?? form.seed;
+    if (seed) params.set('seed', seed);
+    if (form.name) params.set('name', form.name);
+  } else if (active === 'Adventure') {
+    const form = forms.adventureForm ?? DEFAULT_ADVENTURE_FORM;
+    const seed = generated.adventure?.seed ?? form.seed;
+    if (seed) params.set('seed', seed);
+  } else if (active === 'Character') {
+    const form = forms.characterForm ?? DEFAULT_CHARACTER_FORM;
+    const seed = generated.character?.seed ?? form.seed;
+    if (seed) params.set('seed', seed);
+    if (form.method !== DEFAULT_CHARACTER_FORM.method) params.set('method', form.method);
+    if (form.psi) params.set('psi', form.psi);
+    if (parseTerms(form.terms) !== DEFAULT_CHARACTER_FORM.terms) params.set('terms', String(parseTerms(form.terms)));
+    if (form.name) params.set('name', form.name);
+    if (form.gender) params.set('gender', form.gender);
+    if (form.ethnicity) params.set('ethnicity', form.ethnicity);
+    if (form.homeworld) params.set('homeworld', form.homeworld);
+    if (form.campaignMode !== DEFAULT_CHARACTER_FORM.campaignMode) params.set('campaign', form.campaignMode);
+    if (form.upp) params.set('upp', form.upp);
+    if (form.randAge) params.set('randAge', '1');
+    if (!form.personality) params.set('personality', '0');
+    if (form.showHistory) params.set('history', '1');
+    const exp = Object.entries(form.expansions ?? {})
+      .filter(([, enabled]) => enabled)
+      .map(([key]) => key)
+      .join(',');
+    if (exp) params.set('exp', exp);
+    const path = careerPlanToPath(form.careerPlan, form.terms);
+    if (path) params.set('path', path);
+  }
+  return params;
 }
 
 const SKILL_DEFAULT_STAT = {
@@ -68,22 +211,18 @@ function isEditableTarget(target) {
 }
 
 function App() {
-  const [active, setActive] = useState(toolFromUrl);
+  const [initialUrlState] = useState(appStateFromSearch);
+  const [active, setActive] = useState(initialUrlState.active);
   const [buildKey, setBuildKey] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [characterForm, setCharacterForm] = useState({
-    seed: '', method: 'normal', psi: '', terms: 3, name: '', gender: '',
-    ethnicity: '', homeworld: '', campaignMode: 'standard', upp: '', careerPlan: [], randAge: false,
-    personality: true, showHistory: false,
-    expansions: { psion: false, chthonianStars: false, dilettante: false, agent: false, scoundrel: false, mercenary: false, highGuard: false, scoutBook: false, merchantPrince: false },
-  });
-  const [character, setCharacter] = useState(() => { try { return generateCharacter(characterForm); } catch { return null; } });
-  const [spaceshipForm, setSpaceshipForm] = useState({ type: '', seed: '' });
-  const [spaceship, setSpaceship] = useState(() => generateStandaloneSpaceship({}));
-  const [worldForm, setWorldForm] = useState({ name: '', seed: '' });
-  const [world, setWorld] = useState(() => generateWorld({}));
-  const [adventureForm, setAdventureForm] = useState({ seed: '' });
-  const [adventure, setAdventure] = useState(() => generateAdventure({}));
+  const [characterForm, setCharacterForm] = useState(initialUrlState.characterForm);
+  const [character, setCharacter] = useState(() => safeGenerateCharacter(initialUrlState.characterForm));
+  const [spaceshipForm, setSpaceshipForm] = useState(initialUrlState.spaceshipForm);
+  const [spaceship, setSpaceship] = useState(() => generateStandaloneSpaceship(initialUrlState.spaceshipForm));
+  const [worldForm, setWorldForm] = useState(initialUrlState.worldForm);
+  const [world, setWorld] = useState(() => generateWorld(initialUrlState.worldForm));
+  const [adventureForm, setAdventureForm] = useState(initialUrlState.adventureForm);
+  const [adventure, setAdventure] = useState(() => generateAdventure(initialUrlState.adventureForm));
   const [message, setMessage] = useState('');
 
   const markdownText = useMemo(() => {
@@ -95,13 +234,12 @@ function App() {
   }, [active, character, characterForm.showHistory, spaceship, world, adventure]);
 
   async function copyShareLink() {
-    let seed;
-    if (active === 'Spaceship') seed = spaceship.seed;
-    else if (active === 'World') seed = world.seed;
-    else if (active === 'Adventure') seed = adventure.seed;
-    else seed = character?.seed ?? '';
     const url = new URL(window.location.href);
-    url.search = new URLSearchParams({ tool: active.toLowerCase(), seed }).toString();
+    url.search = queryForActiveState(
+      active,
+      { characterForm, spaceshipForm, worldForm, adventureForm },
+      { character, spaceship, world, adventure },
+    ).toString();
     try {
       await navigator.clipboard.writeText(url.toString());
       setMessage('Share link copied.');
@@ -131,6 +269,14 @@ function App() {
   function closeMenu() { setMenuOpen(false); }
 
   function navigate(gen) {
+    history.replaceState(
+      null, '',
+      '?' + queryForActiveState(
+        active,
+        { characterForm, spaceshipForm, worldForm, adventureForm },
+        { character, spaceship, world, adventure },
+      ).toString(),
+    );
     setActive(gen);
     if (gen === 'Build') setBuildKey((k) => k + 1);
     history.pushState(null, '', toolHref(gen));
@@ -138,7 +284,18 @@ function App() {
   }
 
   useEffect(() => {
-    function onPopState() { setActive(toolFromUrl()); }
+    function onPopState() {
+      const next = appStateFromSearch();
+      setActive(next.active);
+      setCharacterForm(next.characterForm);
+      setCharacter(safeGenerateCharacter(next.characterForm));
+      setSpaceshipForm(next.spaceshipForm);
+      setSpaceship(generateStandaloneSpaceship(next.spaceshipForm));
+      setWorldForm(next.worldForm);
+      setWorld(generateWorld(next.worldForm));
+      setAdventureForm(next.adventureForm);
+      setAdventure(generateAdventure(next.adventureForm));
+    }
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
@@ -339,6 +496,17 @@ function generatorSubtitle(gen) {
   if (gen === 'World') return 'UWP, trade codes, environment';
   if (gen === 'Adventure') return 'Patron, mission, twist';
   return '';
+}
+
+function safeGenerateCharacter(form) {
+  try {
+    return generateCharacter({
+      ...form,
+      careerPlan: normalizeCareerPlan(form.careerPlan, form.terms),
+    });
+  } catch {
+    return null;
+  }
 }
 
 function CharacterControlBar({ form, setForm, onGenerate, onUpload, onMessage }) {

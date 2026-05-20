@@ -11,6 +11,7 @@ import {
   getRawEventText,
   resolveCareerEvent,
 } from './character.js';
+import { generateStats } from './stats.js';
 
 function backgroundAwards(character) {
   const end = character.history.indexOf('TERM 0');
@@ -166,6 +167,23 @@ describe('character generator', () => {
     expect(character.psionics).toBeTruthy();
     expect(character.psionics.rating).toBeGreaterThanOrEqual(0);
     expect(character.psionics.powers.length).toBeGreaterThan(0);
+  });
+
+  it('uses psi mode adjusted psi values for characters', () => {
+    const seed = 'psimode1234';
+    const expected = generateStats({ seed, method: 'heroic', psi: 'science fantasy' }).psiValue;
+    const character = generateCharacter({ seed, terms: 1, method: 'heroic', psi: 'science fantasy' });
+
+    expect(character.stats.Psi).toBe(Math.max(0, expected - 1));
+  });
+
+  it('falls back to structured career events when local event text is unavailable', () => {
+    const stats = { Str: 7, Dex: 7, End: 7, Int: 7, Edu: 7, Soc: 7, Psi: 7 };
+    const state = eventState({ skills: {} });
+    const event = resolveCareerEvent(() => 0.5, 7, stats, state.skills, 'No Local Career', 'No Local Spec', state, []);
+
+    expect(event.tableSource).toBe('structured-fallback');
+    expect(event.label).toBe('Routine service');
   });
 
   it('builds a structured personality profile', () => {

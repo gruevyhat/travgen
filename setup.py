@@ -14,4 +14,5 @@ setup(
     keywords=['character generator', 'RPG', 'traveller'],
     packages=['traveller'],
     scripts=['travgen'],
+    install_requires=['docopt>=0.6.1'],
 )

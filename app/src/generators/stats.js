@@ -47,21 +47,31 @@ export function rollStat(rng, method = 'normal') {
   return d6(rng, 2);
 }
 
+export function adjustPsiValue(value, psi = '', values = {}) {
+  if (psi === 'psi-heavy') {
+    return value + modifier(values.Int);
+  }
+  if (psi === 'space opera') {
+    return Math.trunc(value * 1.5);
+  }
+  if (psi === 'science fantasy') {
+    return value * 2;
+  }
+  if (psi === 'transcendent') {
+    return Math.trunc(value * 2.5);
+  }
+  return value;
+}
+
+export function rollPsiValue(rng, method = 'normal', psi = '', values = {}) {
+  return adjustPsiValue(rollStat(rng, method), psi, values);
+}
+
 export function generateStats({ method = 'normal', psi = '', seed = '' } = {}) {
   const normalizedSeed = normalizeSeed(seed);
   const rng = createRng(normalizedSeed);
   const values = Object.fromEntries(STAT_NAMES.map((stat) => [stat, rollStat(rng, method)]));
-  let psiValue = rollStat(rng, method);
-
-  if (psi === 'psi-heavy') {
-    psiValue += modifier(values.Int);
-  } else if (psi === 'space opera') {
-    psiValue = Math.trunc(psiValue * 1.5);
-  } else if (psi === 'science fantasy') {
-    psiValue *= 2;
-  } else if (psi === 'transcendent') {
-    psiValue = Math.trunc(psiValue * 2.5);
-  }
+  const psiValue = rollPsiValue(rng, method, psi, values);
 
   return {
     seed: normalizedSeed,

@@ -84,7 +84,6 @@ const GENERIC_CAREER_EVENTS = [
 ];
 
 function loadLocalCareerTables() {
-  if (!import.meta.env?.DEV) return null;
   const modules = import.meta.glob('../data/coreCareerTables.local.json', { eager: true });
   const mod = modules['../data/coreCareerTables.local.json'];
   return mod?.default ?? mod ?? null;

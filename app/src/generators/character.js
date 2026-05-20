@@ -1381,6 +1381,9 @@ function applyRawTableText(rng, text, stats, skills, career, spec, state, histor
   let effectText = isWagerOptional && choices.wagerOptional === false
     ? normalized.replace(/If you wish[^.]+\.[^$]*/i, '').trim()
     : pathText;
+  if (/If you have an Addiction you kick the habit/i.test(effectText) && /If not[^.]*\+1 End/i.test(effectText)) {
+    effectText = state.awards?.includes('Addiction') ? 'Lose any Addictions.' : 'Gain +1 End.';
+  }
   const inlineOutcome = chooseInlineD6Outcome(rng, effectText);
   if (inlineOutcome) {
     effectText = inlineOutcome.text;
@@ -1397,6 +1400,7 @@ function applyRawTableText(rng, text, stats, skills, career, spec, state, histor
   applyStatGainLossEffects(rng, effectText, stats);
   applySkillEffects(rng, effectText, skills, career, spec, history, choices);
   if (!isWagerEvent && !isWagerOptional) applyBenefitEffects(effectText, state);
+  applyCreditEffects(rng, effectText, state);
 
   // Wager math — applied after skill effects so the check results are available
   if ((isWagerEvent || isWagerOptional) && state.currentSegment) {
@@ -1479,7 +1483,7 @@ function applyRawTableText(rng, text, stats, skills, career, spec, state, histor
       result.advancementDm = Number.parseInt(advancementMatch[1], 10);
     }
   }
-  if (/automatically promoted|automatic(?:ally)? promotion|gain a promotion/i.test(effectText)) result.automaticPromotion = true;
+  if (/automatically promoted|automatic(?:ally)? promotion|gain a promotion|gain a rank(?!\s+(?:in|of)\b)/i.test(effectText)) result.automaticPromotion = true;
   if (/commission automatically|promotion or a commission automatically/i.test(effectText)) result.automaticCommission = true;
   const qualificationMatch = effectText.match(/\+([24])\s*DM to (?:the |your )?(?:Qualification|Qualiﬁcation|Qualif.?cation)/i);
   if (qualificationMatch) state.pending.nextQualificationDm += Number.parseInt(qualificationMatch[1], 10);
@@ -1497,7 +1501,7 @@ function applyRawTableText(rng, text, stats, skills, career, spec, state, histor
     state.pending.autoQualifyCareers.add('Psion');
   }
   if (/may not re-enlist in\s+the\s+Scouts/i.test(effectText)) state.pending.blockedCareers.add('Scout');
-  if (/does not cause you to leave|you do not have to leave|not ejected from this career|may stay with/i.test(effectText)) result.continueCareer = true;
+  if (/does not cause you to leave|you do not have to leave|not ejected from this career|may stay with|may stay in|may continue (?:on|in|with) this career|you may continue/i.test(effectText)) result.continueCareer = true;
   result.applied = diffEffectState(before, stats, skills, state);
   if (effectText !== normalized) result.applied.unshift(`Opportunity accepted: ${summarizeLocalTableText(effectText)}`);
 
@@ -1505,9 +1509,14 @@ function applyRawTableText(rng, text, stats, skills, career, spec, state, histor
 }
 
 function requiresInjuryRoll(text) {
-  return /roll (?:twice on |on |either [^.]* or [^.]* to avoid a roll on )(?:the )?Injury table/i.test(text)
-    || /same as a result of 2 on the Injury table/i.test(text)
-    || /\byou are injured\b/i.test(text);
+  return ruleSentences(text).some((sentence) => {
+    if (/(?:Contacts?, Allies or family members|roll twice on (?:the )?Injury table for (?:them|him|her))/i.test(sentence)) {
+      return false;
+    }
+    return /roll (?:twice on |on |either [^.]* or [^.]* to avoid a roll on )(?:the )?Injury table/i.test(sentence)
+      || /same as a result of 2 on the Injury table/i.test(sentence)
+      || /\byou are injured\b/i.test(sentence);
+  });
 }
 
 function chooseInlineD6Outcome(rng, text) {
@@ -1593,9 +1602,11 @@ function applyAssociationEffects(rng, text, state) {
   if (/\bgain (?:an |a )?Ally\b/i.test(text) || /becomes an Ally/i.test(text) || /\bgain .+ as an Ally\b/i.test(text) || /\b(?:as well as|and) an? Ally\b/i.test(text)) state.contacts.push('Ally');
   if (/\bgain (?:a )?Contact\b/i.test(text) || /gain .* as a Contact/i.test(text) || /\b(?:as well as|and) an? Contact\b/i.test(text)) state.contacts.push('Contact');
   if (/Patron/i.test(text)) state.contacts.push('Patron');
-  if (/\bGain an? Addiction\b|\bdevelop an? .*addiction\b|\bhave an addiction\b/i.test(text)) state.awards?.push('Addiction');
-  if (/\bGain (?:a )?Secret\b|\bdiscover (?:a )?.*secret\b|\bgain .*dark secret\b/i.test(text)) state.awards?.push('Secret');
-  if (/lose any Addictions/i.test(text) && state.awards) {
+  const gainsAddiction = /\bGain an? Addiction\b|\bdevelop an? .*addiction\b|\bdevelop a drinking problem or addiction\b|\b(?:but|and|you) have an? addiction\b|\breliance on (?:an? )?.*(?:drug|alcohol)\b|\busing .*drugs\b/i.test(text)
+    && !/\bIf you have an? Addiction\b/i.test(text);
+  if (gainsAddiction) state.awards?.push('Addiction');
+  if (/\bGain (?:a )?Secret\b|\bchoose to gain a secret\b|\bdiscover (?:a )?.*secret\b|\bgain .*dark secret\b/i.test(text)) state.awards?.push('Secret');
+  if (/lose any Addictions|kick the habit/i.test(text) && state.awards) {
     let index = state.awards.indexOf('Addiction');
     while (index !== -1) {
       state.awards.splice(index, 1);
@@ -1658,6 +1669,14 @@ function applySkillEffects(rng, text, skills, career, spec, history, choices = {
     const picked = choices.gainOneOf && options.includes(choices.gainOneOf) ? choices.gainOneOf : choice(rng, options);
     if (picked) addSkill(skills, resolveAwardedSkill(rng, skills, picked), 1);
   }
+  const rankSkill = text.match(/\bgain a rank (?:in|of)\s+([^.]+?)(?:\.|, but|, and|, as| as | if |$)/i);
+  if (rankSkill) {
+    const options = extractSkillOptions(rankSkill[1]);
+    const picked = choices.gainOneOf && options.includes(choices.gainOneOf) ? choices.gainOneOf : choice(rng, options);
+    const requiresExisting = rankSkill[0].endsWith(' if ')
+      && /\balready have\b/i.test(text.slice(rankSkill.index + rankSkill[0].length));
+    if (picked && (!requiresExisting || picked in skills)) addSkill(skills, resolveAwardedSkill(rng, skills, picked), 1);
+  }
   const anyTwoScience = /level in each of any two Science/i.test(text);
   if (anyTwoScience) {
     sample(rng, ['Life Science', 'Physical Science', 'Social Science', 'Space Science'], 2)
@@ -1700,12 +1719,67 @@ function applyBenefitEffects(text, state) {
   if (benefitDm) {
     state.currentSegment.benefitDm += Number.parseInt(benefitDm[1], 10);
   }
-  if (/extra Benefit roll|additional Benefit roll|additional roll on the Cash section/i.test(text)) state.currentSegment.extraBenefitRolls += 1;
-  if (/lose one Benefit roll|Lose one Bene|lose a Benefit/i.test(text)) state.currentSegment.lostBenefitRolls += 1;
+  if (/(?:extra|additional)(?: Cash)? Benefit roll|additional roll on the Cash section/i.test(text)) state.currentSegment.extraBenefitRolls += 1;
+  if (/(?:lose|loses|lost) (?:one |a |the |your |this term.?s )?Benefits? roll|Lose one Bene/i.test(text)) state.currentSegment.lostBenefitRolls += 1;
   if (/lose all Benefit rolls from this career/i.test(text)) state.currentSegment.lostBenefitRolls += 99;
   if (/keep (?:your |the )?Benefit roll|retain this term.?s Benefit roll|may keep your benefit roll/i.test(text)) {
     state.currentSegment.keepFailedTermBenefit = true;
   }
+}
+
+function applyCreditEffects(rng, text, state) {
+  if (!state.creditsRef || !state.setCredits) return;
+  let delta = 0;
+  for (const sentence of ruleSentences(text)) {
+    if (shouldSkipCreditSentence(sentence)) continue;
+    const { amount, index } = parseCreditAmount(rng, sentence);
+    if (!amount) continue;
+    const sign = creditSentenceSign(sentence, index);
+    if (sign) delta += sign * amount;
+  }
+  if (delta) state.setCredits((state.creditsRef?.() ?? 0) + delta);
+}
+
+function shouldSkipCreditSentence(sentence) {
+  if (/Benefits? roll|Cash Benefit/i.test(sentence)) return true;
+  if (/\b(?:MCr|per ton|base price|purchase price|monthly income|financial asset)\b/i.test(sentence)) return true;
+  if (/\b(?:he|she) rolls\b/i.test(sentence)) return true;
+  if (/\bsteal\b/i.test(sentence)) return true;
+  if (/\beither\b/i.test(sentence)) return true;
+  const numberTokens = sentence.match(/\b\d[\d,]*(?:\.\d+)?\b/g) ?? [];
+  return numberTokens.length > 10;
+}
+
+function creditSentenceSign(sentence, creditIndex = -1) {
+  if (/\b(?:paid off with|you are paid|reward consists|bonus of|bonus|saves you|save you|nets you|fills your pockets|making an extra)\b/i.test(sentence)) return 1;
+  // Scope to the clause preceding the credit amount to avoid sign flips from later penalty clauses
+  const fragment = creditIndex > 0
+    ? (sentence.slice(0, creditIndex).split(/[,;]|\b(?:but|however)\b/i).at(-1) ?? sentence)
+    : sentence;
+  if (/\b(?:pay|pays|paying|spend|spends|spending|fined?|fine|costs?|debt|lose|loses|lost|legal fees)\b/i.test(fragment)) return -1;
+  if (/\b(?:gain|gains|earn|earns|receive|receives|received|sell|sells|reward|paid)\b/i.test(fragment)) return 1;
+  return 0;
+}
+
+function parseCreditAmount(rng, sentence) {
+  const diceMatch = sentence.match(/\b(\d+)d([36])\s*(?:x|\*)\s*(?:Cr\s*)?([\d,]+)\s*Credits?\b/i)
+    ?? sentence.match(/\b(\d+)d([36])\s*(?:x|\*)\s*Cr\s*([\d,]+)\b/i)
+    ?? sentence.match(/\b(\d+)d([36])\s*(?:x|\*)\s*([\d,]+)\s*Credits?\b/i);
+  if (diceMatch) {
+    const dice = Number.parseInt(diceMatch[1], 10);
+    const sides = Number.parseInt(diceMatch[2], 10);
+    const multiplier = parseCreditNumber(diceMatch[3]);
+    if (dice > 0 && sides && multiplier) {
+      const total = sides === 3 ? d3(rng, dice) : d6(rng, dice);
+      return { amount: total * multiplier, index: diceMatch.index };
+    }
+  }
+  const directMatch = sentence.match(/\bCr\s*([\d,]+)\b/i)
+    ?? sentence.match(/\b([\d,]+)\s*Credits?\b/i)
+    ?? sentence.match(/\b([\d,]+)\s*Cr\b/i);
+  return directMatch
+    ? { amount: parseCreditNumber(directMatch[1]), index: directMatch.index }
+    : { amount: 0, index: -1 };
 }
 
 function resolveChecksFromText(rng, text, stats, skills) {
@@ -1964,6 +2038,17 @@ function normalizeRuleText(text) {
     .trim();
 }
 
+function ruleSentences(text) {
+  return normalizeRuleText(text)
+    .split(/(?<=[.!?])\s+|;\s+/)
+    .map((sentence) => sentence.trim())
+    .filter(Boolean);
+}
+
+function parseCreditNumber(text) {
+  return Number.parseInt(String(text).replace(/,/g, ''), 10) || 0;
+}
+
 function rollQuantity(rng, text, pattern) {
   const match = text.match(pattern);
   if (!match) return 0;
@@ -2027,6 +2112,7 @@ function isSkillLike(text) {
 function normalizeSkillName(text) {
   return String(text)
     .replace(/^(Roll|Throw|either|or)\s+/i, '')
+    .replace(/Jack of All Trades/i, 'Jack of all Trades')
     .replace(/\s*\(any\)/i, '')
     .replace(/\s+skill$/i, '')
     .replace(/^any\s+/i, '')

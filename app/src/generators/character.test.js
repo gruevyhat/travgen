@@ -10,6 +10,7 @@ import {
   extractSkillOptions,
   getRawEventText,
   resolveCareerEvent,
+  resolveMishap,
 } from './character.js';
 import { generateStats } from './stats.js';
 
@@ -159,6 +160,72 @@ describe('character generator', () => {
     resolveCareerEvent(fixedD6(6), 61, { ...baseStats }, psionState.skills, 'Aristocrat', 'Courtier', psionState, []);
     expect(psionState.pending.forceCareer).toBe('Psion');
     expect(psionState.pending.autoQualifyCareers.has('Psion')).toBe(true);
+  });
+
+  it('applies direct credit gains and losses from local incident text', () => {
+    const stats = { Str: 7, Dex: 7, End: 7, Int: 7, Edu: 7, Soc: 7, Psi: 7 };
+    let credits = 0;
+    const creditState = eventState({
+      career: 'Corporate',
+      spec: 'Executive',
+      skills: {},
+      creditsRef: () => credits,
+      setCredits: (value) => { credits = value; },
+    });
+
+    const event = resolveCareerEvent(fixedD6(1), 55, { ...stats }, creditState.skills, 'Corporate', 'Executive', creditState, []);
+
+    expect(credits).toBe(1500);
+    expect(event.applied).toContain('Credits +1500');
+
+    let debt = 5000;
+    const mishapState = eventState({
+      career: 'Marketer',
+      spec: 'Marketer',
+      skills: {},
+      creditsRef: () => debt,
+      setCredits: (value) => { debt = value; },
+    });
+
+    const mishap = resolveMishap(fixedD6(1), 5, { ...stats }, mishapState);
+
+    expect(debt).toBe(4000);
+    expect(mishap.applied).toContain('Credits -1000');
+  });
+
+  it('applies addiction wording, lost benefits, and continued service from mishaps', () => {
+    const stats = { Str: 7, Dex: 7, End: 7, Int: 7, Edu: 7, Soc: 7, Psi: 7 };
+    const state = eventState({ career: 'Gunnery', spec: 'Gunner', skills: {} });
+
+    const mishap = resolveMishap(fixedD6(1), 9, stats, state);
+
+    expect(state.awards).toContain('Addiction');
+    expect(state.currentSegment.lostBenefitRolls).toBe(1);
+    expect(mishap.continueCareer).toBe(true);
+  });
+
+  it('does not injure the character for injury rolls assigned to contacts or family', () => {
+    const stats = { Str: 7, Dex: 7, End: 7, Int: 7, Edu: 7, Soc: 7, Psi: 7 };
+    const state = eventState({ career: 'Agent', spec: 'Law Enforcement', skills: {}, contacts: ['Contact'] });
+
+    const mishap = resolveMishap(fixedD6(1), 5, stats, state);
+
+    expect(state.injuries).toEqual([]);
+    expect(mishap.nested.some((nested) => nested.source === 'injury')).toBe(false);
+  });
+
+  it('distinguishes career rank gains from skill-rank wording', () => {
+    const stats = { Str: 9, Dex: 9, End: 9, Int: 9, Edu: 9, Soc: 9, Psi: 9 };
+    const promotionState = eventState({ career: 'Naval Pilot', spec: 'Naval Pilot', skills: { Pilot: 3 } });
+    const promotion = resolveCareerEvent(fixedD6(6), 16, { ...stats }, promotionState.skills, 'Naval Pilot', 'Naval Pilot', promotionState, []);
+
+    expect(promotion.automaticPromotion).toBe(true);
+
+    const skillState = eventState({ career: 'Gunnery', spec: 'Gunnery', skills: {} });
+    const skillRank = resolveCareerEvent(fixedD6(6), 64, { ...stats }, skillState.skills, 'Gunnery', 'Gunnery', skillState, []);
+
+    expect(skillRank.automaticPromotion).toBe(false);
+    expect(Object.keys(skillState.skills).some((skill) => skill.startsWith('Gunner'))).toBe(true);
   });
 
   it('adds psionic powers when psionics are enabled', () => {

@@ -1282,8 +1282,7 @@ function HomeworldSection({ homeworld }) {
   );
 }
 
-function SpacecraftSection({ spacecraft }) {
-  if (!spacecraft) return null;
+function SpacecraftPanel({ spacecraft }) {
   return (
     <section className={`${styles.sheetPanel} ${styles.spacecraftPanel}`} aria-label="Spacecraft">
       <div className={styles.sectionHeader}>
@@ -1308,6 +1307,11 @@ function SpacecraftSection({ spacecraft }) {
       {spacecraft.notes && <p className={styles.compactLine}>{spacecraft.notes}</p>}
     </section>
   );
+}
+
+function SpacecraftSection({ spacecraft }) {
+  if (!spacecraft?.length) return null;
+  return spacecraft.map((ship, i) => <SpacecraftPanel key={i} spacecraft={ship} />);
 }
 
 function equipmentMeta(name) {
@@ -1663,8 +1667,10 @@ function formatCharacterMarkdown(character, showHistory) {
   const personality = character.personality
     ? `\n\n## Personality\n\n- Type: ${character.personality.type}\n- Primary: ${character.personality.primary}\n- Secondary: ${character.personality.secondary}\n- Quirk: ${character.personality.quirk}\n- Drive: ${character.personality.drive}`
     : '';
-  const spacecraft = character.spacecraft
-    ? `\n\n## Spacecraft\n\n- Name: ${character.spacecraft.name} (${character.spacecraft.type})\n- Ownership: ${character.spacecraft.ownershipType}\n- Hull: ${character.spacecraft.hull}T · Jump ${character.spacecraft.jumpRating || 'N/A'} · Maneuver ${character.spacecraft.maneuverRating}G\n- Fuel: ${character.spacecraft.fuelCapacity}T · Staterooms: ${character.spacecraft.staterooms} · Cargo: ${character.spacecraft.cargo}T\n- Weapons: ${character.spacecraft.weapons}\n- Condition: ${character.spacecraft.condition}\n- Value: ${character.spacecraft.costMCr} MCr`
+  const spacecraft = character.spacecraft?.length
+    ? '\n\n## Spacecraft\n\n' + character.spacecraft.map((s) =>
+        `### ${s.name} (${s.type})\n\n- Ownership: ${s.ownershipType}\n- Hull: ${s.hull}T · Jump ${s.jumpRating || 'N/A'} · Maneuver ${s.maneuverRating}G\n- Fuel: ${s.fuelCapacity}T · Staterooms: ${s.staterooms} · Cargo: ${s.cargo}T\n- Weapons: ${s.weapons}\n- Condition: ${s.condition}\n- Value: ${s.costMCr} MCr`
+      ).join('\n\n')
     : '';
   const history = showHistory
     ? `\n\n## Build Transcript\n\n${formatBuildTranscript(character)}`

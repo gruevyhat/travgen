@@ -228,6 +228,57 @@ describe('character generator', () => {
     expect(Object.keys(skillState.skills).some((skill) => skill.startsWith('Gunner'))).toBe(true);
   });
 
+  it('returns continued-service flags from event-table mishap instructions', () => {
+    const stats = { Str: 7, Dex: 7, End: 7, Int: 7, Edu: 7, Soc: 7, Psi: 7 };
+    const state = eventState({ career: 'Agent', spec: 'Law Enforcement', skills: {} });
+
+    const event = resolveCareerEvent(fixedD6(1), 2, stats, state.skills, 'Agent', 'Law Enforcement', state, []);
+
+    expect(event.continueCareer).toBe(true);
+  });
+
+  it('applies numeric relationship awards and skill awards embedded after other gains', () => {
+    const stats = { Str: 7, Dex: 7, End: 7, Int: 7, Edu: 7, Soc: 7, Psi: 7 };
+    const rivalState = eventState({ career: 'Security', spec: 'Security', skills: {} });
+    resolveMishap(fixedD6(1), 9, { ...stats }, rivalState);
+
+    expect(rivalState.enemies).toContain('Rival');
+    expect(rivalState.currentSegment.keepFailedTermBenefit).toBe(true);
+
+    const skillState = eventState({ career: 'Agent', spec: 'Law Enforcement', skills: {} });
+    resolveMishap(fixedD6(1), 4, { ...stats }, skillState);
+
+    expect(skillState.enemies).toContain('Enemy');
+    expect(skillState.skills.Deception).toBe(1);
+
+    const contactState = eventState({ career: 'Striker', spec: 'Striker', skills: {} });
+    resolveCareerEvent(fixedD6(1), 62, { ...stats }, contactState.skills, 'Striker', 'Striker', contactState, []);
+    expect(contactState.contacts).toContain('Contact');
+  });
+
+  it('applies less-common stat, benefit, injury, and qualification effects', () => {
+    const stats = { Str: 7, Dex: 7, End: 7, Int: 7, Edu: 7, Soc: 7, Psi: 7 };
+    const illnessState = eventState({ career: 'Drifter', spec: 'Wanderer', skills: {} });
+    resolveMishap(fixedD6(1), 4, stats, illnessState);
+    expect(stats.End).toBe(6);
+
+    const benefitState = eventState({ career: 'Engineering', spec: 'Engineer', skills: {} });
+    resolveMishap(fixedD6(1), 12, { ...stats }, benefitState);
+    expect(benefitState.currentSegment.lostBenefitRolls).toBe(2);
+
+    const penaltyState = eventState({ career: 'Warmonger', spec: 'Warmonger', skills: {} });
+    resolveMishap(fixedD6(1), 3, { ...stats }, penaltyState);
+    expect(penaltyState.currentSegment.benefitDm).toBe(-1);
+
+    const injuryState = eventState({ career: 'Engineering', spec: 'Engineer', skills: {} });
+    resolveMishap(fixedD6(1), 8, { ...stats }, injuryState);
+    expect(injuryState.injuries.length).toBe(1);
+
+    const qualificationState = eventState({ career: 'Law Enforcement', spec: 'Law Enforcement', skills: {} });
+    resolveCareerEvent(fixedD6(1), 44, { ...stats }, qualificationState.skills, 'Law Enforcement', 'Law Enforcement', qualificationState, []);
+    expect(qualificationState.pending.autoQualifyCareers.has('Agent')).toBe(true);
+  });
+
   it('adds psionic powers when psionics are enabled', () => {
     const character = generateCharacter({ seed: 'psi1234', terms: 3, psi: 'traditional', expansions: { psion: true } });
 

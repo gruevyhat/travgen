@@ -59,49 +59,10 @@ const SHIP_NAMES = [
   'Dust and Echoes', 'New Meridian', 'Open Road', 'Constant Star', 'Wayward Son',
 ];
 
-export function generateSpacecraft(rng, careerPath, benefits, equipment) {
-  const shipShareBenefits = benefits.filter((b) => b.name?.startsWith('Ship Shares'));
-  const totalShares = shipShareBenefits.reduce((sum, b) => {
-    const match = b.name?.match(/\((\d+)\)/);
-    return sum + (match ? Number.parseInt(match[1], 10) : 1);
-  }, 0);
-  const hasShipsBoat = equipment.some((e) => e.name === "Ship's Boat");
-  const isScout = careerPath.some((p) => p.career === 'Scout');
-  const isMerchant = careerPath.some((p) => ['Merchant', 'Trader'].includes(p.career));
-  const isNoble = careerPath.some((p) => ['Nobility', 'Aristocrat'].includes(p.career));
-
-  let shipType;
-  let ownershipType;
-
-  if (hasShipsBoat) {
-    return generateShipsBoat(rng);
-  } else if (isScout && totalShares === 0) {
-    shipType = 'Scout/Courier';
-    ownershipType = 'on loan from Scout Service';
-  } else if (isNoble || totalShares >= 40) {
-    shipType = choice(rng, ['Yacht', 'Free Trader']);
-    ownershipType = `${totalShares} ship shares invested`;
-  } else if (isMerchant || totalShares >= 20) {
-    shipType = totalShares >= 30 ? 'Subsidized Merchant' : 'Free Trader';
-    ownershipType = `${totalShares} ship shares — partial ownership`;
-  } else if (totalShares >= 5) {
-    shipType = 'Free Trader';
-    ownershipType = `${totalShares} ship shares — minor stake`;
-  } else if (totalShares >= 1) {
-    shipType = 'Free Trader';
-    ownershipType = `${totalShares} ship share${totalShares > 1 ? 's' : ''} — fractional investment (not operational)`;
-  } else {
-    return null;
-  }
-
+function buildShip(rng, shipType, ownershipType) {
   const template = SHIP_TYPES[shipType];
-  const condition = choice(rng, HULL_CONDITIONS);
-  const weapons = choice(rng, WEAPON_CONFIGS);
-  const namePrefix = choice(rng, SHIP_NAME_PREFIXES);
-  const shipName = choice(rng, SHIP_NAMES);
-
   return {
-    name: `${namePrefix} ${shipName}`,
+    name: `${choice(rng, SHIP_NAME_PREFIXES)} ${choice(rng, SHIP_NAMES)}`,
     type: shipType,
     ownershipType,
     hull: template.hull,
@@ -112,11 +73,89 @@ export function generateSpacecraft(rng, careerPath, benefits, equipment) {
     staterooms: template.staterooms,
     cargo: template.cargo,
     hardpoints: template.hardpoints,
-    weapons,
-    condition,
+    weapons: choice(rng, WEAPON_CONFIGS),
+    condition: choice(rng, HULL_CONDITIONS),
     costMCr: template.costMCr,
     notes: template.notes,
   };
+}
+
+// Maps a benefit name to the ship type it grants.
+const DIRECT_SHIP_BENEFIT = {
+  'Scout Ship': 'Scout/Courier',
+  'Free Trader': 'Free Trader',
+  'Yacht': 'Yacht',
+  "Ship's Boat": "Ship's Boat",
+};
+
+export function generateSpacecraft(rng, careerPath, benefits, equipment) {
+  const shipShareBenefits = benefits.filter((b) => b.name?.startsWith('Ship Shares'));
+  const totalShares = shipShareBenefits.reduce((sum, b) => {
+    const match = b.name?.match(/\((\d+)\)/);
+    return sum + (match ? Number.parseInt(match[1], 10) : 1);
+  }, 0);
+
+  const isScout = careerPath.some((p) => ['Scout', 'Scout Survey', 'Special Operations'].includes(p.career));
+  const isMerchant = careerPath.some((p) => ['Merchant', 'Trader', 'Tramp Trader', 'Merchant Marine', 'Trade Broker'].includes(p.career));
+  const isNoble = careerPath.some((p) => ['Nobility', 'Aristocrat'].includes(p.career));
+
+  const result = [];
+
+  // Generate a spacecraft for each unique direct-benefit ship grant.
+  // A duplicate (same type rolled twice) upgrades the first to "owned outright".
+  const seenTypes = new Map(); // type → index in result
+  for (const b of benefits) {
+    const shipType = DIRECT_SHIP_BENEFIT[b.name];
+    if (!shipType) continue;
+    if (seenTypes.has(shipType)) {
+      result[seenTypes.get(shipType)].ownershipType = 'owned outright';
+    } else {
+      const ship = shipType === "Ship's Boat"
+        ? generateShipsBoat(rng)
+        : buildShip(rng, shipType, shipType === 'Scout/Courier' ? 'on loan from Scout Service' : (shipType === 'Yacht' ? 'owned' : 'owned (mortgaged)'));
+      seenTypes.set(shipType, result.length);
+      result.push(ship);
+    }
+  }
+
+  // Also handle Ship's Boat granted via equipment (legacy side-channel).
+  if (!seenTypes.has("Ship's Boat") && equipment.some((e) => e.name === "Ship's Boat")) {
+    result.push(generateShipsBoat(rng));
+    seenTypes.set("Ship's Boat", result.length - 1);
+  }
+
+  // Resolve ship shares.
+  if (totalShares > 0) {
+    let sharesType;
+    let sharesOwnership;
+    if (isNoble || totalShares >= 40) {
+      sharesType = choice(rng, ['Yacht', 'Free Trader']);
+      sharesOwnership = `${totalShares} ship shares invested`;
+    } else if (isMerchant || totalShares >= 20) {
+      sharesType = totalShares >= 30 ? 'Subsidized Merchant' : 'Free Trader';
+      sharesOwnership = `${totalShares} ship shares — partial ownership`;
+    } else if (totalShares >= 5) {
+      sharesType = 'Free Trader';
+      sharesOwnership = `${totalShares} ship shares — minor stake`;
+    } else {
+      sharesType = 'Free Trader';
+      sharesOwnership = `${totalShares} ship share${totalShares > 1 ? 's' : ''} — fractional investment (not operational)`;
+    }
+    const existingIdx = seenTypes.get(sharesType);
+    if (existingIdx !== undefined) {
+      // Shares go into the existing direct-grant ship of the same type.
+      result[existingIdx].ownershipType += ` · ${totalShares} ship shares invested`;
+    } else {
+      result.push(buildShip(rng, sharesType, sharesOwnership));
+    }
+  }
+
+  // Scout career fallback: on detached duty with a loaner ship.
+  if (result.length === 0 && isScout) {
+    result.push(buildShip(rng, 'Scout/Courier', 'on loan from Scout Service'));
+  }
+
+  return result;
 }
 
 function generateShipsBoat(rng) {

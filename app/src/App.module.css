@@ -1309,6 +1309,16 @@
   border-color: rgba(219, 205, 161, 0.4);
 }
 
+.sidebarFooter {
+  margin-top: auto;
+  padding: 10px 16px;
+  border-top: 1px solid rgba(219, 205, 161, 0.12);
+  color: rgba(169, 194, 188, 0.45);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-align: right;
+}
+
 .generatorNav {
   display: flex;
   flex-direction: column;

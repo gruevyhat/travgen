@@ -392,6 +392,9 @@ function App() {
                 </a>
               ))}
             </nav>
+            <footer className={styles.sidebarFooter}>
+              <span>v{__APP_VERSION__}</span>
+            </footer>
           </aside>
         </>
       )}

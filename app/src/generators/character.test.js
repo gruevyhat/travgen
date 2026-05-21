@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import coreRules from '../data/coreRules.json';
+import structuredCareerIncidents from '../data/structuredCareerIncidents.json';
 import {
   CAREER_EXPANSIONS,
   buildCombatTable,
@@ -99,7 +100,7 @@ describe('character generator', () => {
     expect(character.resume.roles).toHaveLength(4);
     expect(character.events.length + character.mishaps.length).toBe(4);
     expect(character.events.every((event) => event.term && event.label)).toBe(true);
-    expect(character.events.every((event) => event.tableSource === 'local-pdf' && event.text)).toBe(true);
+    expect(character.events.every((event) => event.tableSource === 'structured-incidents' && event.text)).toBe(true);
     expect(character.mishaps.every((mishap) => mishap.term && mishap.label)).toBe(true);
     expect(character.bio).toContain('trained in');
     expect(character.bio).toContain('Professionally,');
@@ -302,6 +303,45 @@ describe('character generator', () => {
 
     expect(event.tableSource).toBe('structured-fallback');
     expect(event.label).toBe('Routine service');
+  });
+
+  it('ships non-verbatim structured incident data for production builds', () => {
+    const scoutAmbush = structuredCareerIncidents.careers.Scout.events.entries.find((entry) => entry.roll === 3);
+
+    expect(structuredCareerIncidents.metadata.counts).toMatchObject({
+      careers: 57,
+      events: 1908,
+      mishaps: 436,
+      lifeEvents: 11,
+      wartimeEvents: 11,
+      navalEvents: 11,
+    });
+    expect(scoutAmbush.summary).toBe('Hostile ship encounter.');
+    expect(scoutAmbush.flavorText).toContain('choice between breaking away and negotiating');
+    expect(scoutAmbush.rollRange).toEqual({ min: 3, max: 3 });
+    expect(scoutAmbush.checks).toEqual([
+      { skill: 'Pilot', target: 8, context: 'break away' },
+      { skill: 'Persuade', target: 10, context: 'negotiate terms' },
+    ]);
+    expect(scoutAmbush.choices.map((choice) => choice.option)).toEqual([
+      'withdraw from the encounter',
+      'negotiate a settlement',
+    ]);
+    expect(scoutAmbush.rulesText).toContain('Roll Pilot 8+ to break away.');
+    expect(scoutAmbush.rulesText).toContain('Roll Persuade 10+ to negotiate terms.');
+    expect(scoutAmbush.rulesText).toContain('Gain Sensors 1.');
+    expect(scoutAmbush.rulesText).toContain('Gain an Enemy.');
+    expect(scoutAmbush.effects.failure).toEqual([
+      'Block Scout re-enlistment after this term.',
+      'Mark the ship as destroyed.',
+    ]);
+    expect(scoutAmbush.stateChanges).toContainEqual({
+      type: 'asset',
+      operation: 'modify',
+      detail: 'Mark the ship as destroyed.',
+    });
+    expect(JSON.stringify(structuredCareerIncidents)).not.toContain('Your ship is ambushed by enemy vessels');
+    expect(JSON.stringify(structuredCareerIncidents)).not.toContain('Black Ferghus');
   });
 
   it('builds a structured personality profile', () => {

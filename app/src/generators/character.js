@@ -1,5 +1,6 @@
 import gameData from '../data/gameData.json';
 import coreRules from '../data/coreRules.json';
+import structuredCareerIncidents from '../data/structuredCareerIncidents.json';
 import { addSkill, choice, learnSkills, sample, titleCase } from './helpers.js';
 import { generateName, ETHNICITIES, GENDERS } from './names.js';
 import { createRng, normalizeSeed } from './random.js';
@@ -56,7 +57,7 @@ const DRAFT_TABLE = [
   ['Scout', null],
   ['Agent', 'Law Enforcement'],
 ];
-const localCareerTables = loadLocalCareerTables();
+const careerIncidentTables = structuredCareerIncidents;
 const EXPANSIONS = {
   psion: 'PSION',
   chthonianStars: 'CHTHONIAN_STARS',
@@ -82,12 +83,6 @@ const GENERIC_CAREER_EVENTS = [
   { min: 11, max: 11, label: 'Rivalry', effect: 'rival' },
   { min: 12, max: 12, label: 'Major achievement', effect: 'advancement_bonus' },
 ];
-
-function loadLocalCareerTables() {
-  const modules = import.meta.glob('../data/coreCareerTables.local.json', { eager: true });
-  const mod = modules['../data/coreCareerTables.local.json'];
-  return mod?.default ?? mod ?? null;
-}
 
 export const CORE_SKILLS = [
   'Admin', 'Advocate', 'Animals', 'Art', 'Astrogation', 'Athletics',
@@ -582,7 +577,7 @@ function buildCareers(expansions) {
   if (expansions.scoundrel) {
     delete careers.Drifter;
   }
-  if (localCareerTables) {
+  if (careerIncidentTables) {
     for (const career of Object.keys(careers)) {
       if (!hasCompleteLocalEventTable(career)) delete careers[career];
     }
@@ -1066,7 +1061,25 @@ function localCareerEntry(career, table, roll) {
 }
 
 function localCareerTable(career, table) {
-  return localCareerTables?.careers?.[career.replace(' Officer', '')]?.[table] ?? null;
+  return careerIncidentTables?.careers?.[career.replace(' Officer', '')]?.[table] ?? null;
+}
+
+function incidentRulesText(entry) {
+  return entry?.rulesText ?? entry?.text ?? '';
+}
+
+function incidentDisplayText(entry) {
+  if (!entry) return '';
+  if (entry.rulesText) return displayRuleText(`${entry.flavorText ?? entry.summary} ${entry.rulesText}`);
+  return displayRuleText(entry.text);
+}
+
+function incidentLabel(entry, fallbackText) {
+  return entry?.summary ?? summarizeLocalTableText(fallbackText);
+}
+
+function incidentTableSource(entry) {
+  return entry?.rulesText ? 'structured-incidents' : 'local-pdf';
 }
 
 const D66_ROLLS = Array.from({ length: 6 }, (_, tens) =>
@@ -1105,7 +1118,8 @@ function hasCompleteLocalEventTable(career) {
 }
 
 function getRawEventText(career, eventType, roll) {
-  return localCareerEntry(career, eventType, roll)?.text ?? null;
+  const entry = localCareerEntry(career, eventType, roll);
+  return entry ? incidentRulesText(entry) : null;
 }
 
 function detectEventChoiceType(text) {
@@ -1155,15 +1169,15 @@ function detectEventChoiceType(text) {
 }
 
 function localLifeEventEntry(roll) {
-  return localCareerTables?.lifeEvents?.entries?.find((entry) => entry.roll === roll) ?? null;
+  return careerIncidentTables?.lifeEvents?.entries?.find((entry) => entry.roll === roll) ?? null;
 }
 
 function localWartimeEventEntry(roll) {
-  return localCareerTables?.wartimeEvents?.entries?.find((entry) => entry.roll === roll) ?? null;
+  return careerIncidentTables?.wartimeEvents?.entries?.find((entry) => entry.roll === roll) ?? null;
 }
 
 function localNavalEventEntry(roll) {
-  return localCareerTables?.navalEvents?.entries?.find((entry) => entry.roll === roll) ?? null;
+  return careerIncidentTables?.navalEvents?.entries?.find((entry) => entry.roll === roll) ?? null;
 }
 
 function defaultSpec(career) {
@@ -1199,15 +1213,15 @@ function resolveCareerEvent(rng, roll, stats, skills, career, spec, state, histo
   if (!localEntry) {
     return resolveStructuredCareerEvent(rng, roll, stats, skills, career, spec, state, history);
   }
-  const raw = applyRawTableText(rng, localEntry.text, stats, skills, career, spec, state, history, 'event', choices);
-  const localText = raw.replacementText ?? displayRuleText(localEntry.text);
+  const raw = applyRawTableText(rng, incidentRulesText(localEntry), stats, skills, career, spec, state, history, 'event', choices);
+  const localText = raw.replacementText ?? incidentDisplayText(localEntry);
   return {
     roll,
-    label: raw.replacementLabel ?? summarizeLocalTableText(localText),
+    label: raw.replacementLabel ?? incidentLabel(localEntry, localText),
     text: localText,
     effect: null,
     source: 'event',
-    tableSource: 'local-pdf',
+    tableSource: incidentTableSource(localEntry),
     advancementDm: raw.advancementDm ?? 0,
     automaticPromotion: Boolean(raw.automaticPromotion),
     automaticCommission: Boolean(raw.automaticCommission),
@@ -1245,15 +1259,15 @@ function resolveMishap(rng, roll, stats, state, choices = {}) {
   const before = localEntry ? null : snapshotEffectState(stats, state.skills ?? {}, state);
   const generic = localEntry ? {} : applyRuleEffect(rng, entry.effect, stats, state.skills ?? {}, state.career ?? 'Drifter', state.spec ?? 'Wanderer', state, []);
   const genericApplied = before ? diffEffectState(before, stats, state.skills ?? {}, state) : [];
-  const raw = localEntry ? applyRawTableText(rng, localEntry.text, stats, state.skills ?? {}, state.career ?? 'Drifter', state.spec ?? 'Wanderer', state, [], 'mishap', choices) : {};
-  const localText = localEntry ? (raw.replacementText ?? displayRuleText(localEntry.text)) : null;
+  const raw = localEntry ? applyRawTableText(rng, incidentRulesText(localEntry), stats, state.skills ?? {}, state.career ?? 'Drifter', state.spec ?? 'Wanderer', state, [], 'mishap', choices) : {};
+  const localText = localEntry ? (raw.replacementText ?? incidentDisplayText(localEntry)) : null;
   return {
     roll,
-    label: localEntry ? (raw.replacementLabel ?? summarizeLocalTableText(localText)) : entry.label,
+    label: localEntry ? (raw.replacementLabel ?? incidentLabel(localEntry, localText)) : entry.label,
     text: localText,
     effect: localEntry ? null : entry.effect,
     source: 'mishap',
-    tableSource: localEntry ? 'local-pdf' : 'structured-fallback',
+    tableSource: localEntry ? incidentTableSource(localEntry) : 'structured-fallback',
     checks: raw.checks ?? generic.checks ?? [],
     nested: raw.nested ?? generic.nested ?? [],
     applied: raw.applied ?? genericApplied,
@@ -1267,14 +1281,14 @@ function resolveLifeEvent(rng, stats, state) {
   const localEntry = localLifeEventEntry(roll);
   const generic = localEntry ? {} : applyRuleEffect(rng, entry.effect, stats, state.skills ?? {}, 'Citizen', 'Worker', state, []);
   const raw = applyLifeEventRawEffect(rng, roll, stats, state);
-  const localText = localEntry ? displayRuleText(localEntry.text) : null;
+  const localText = localEntry ? incidentDisplayText(localEntry) : null;
   const event = {
     roll,
-    label: localEntry ? summarizeLocalTableText(localText) : entry.label,
+    label: localEntry ? incidentLabel(localEntry, localText) : entry.label,
     text: localText,
     effect: localEntry ? null : entry.effect,
     source: 'life_event',
-    tableSource: localEntry ? 'local-pdf' : 'structured-fallback',
+    tableSource: localEntry ? incidentTableSource(localEntry) : 'structured-fallback',
     checks: raw.checks ?? generic.checks ?? [],
     nested: raw.nested ?? generic.nested ?? [],
     applied: raw.applied ?? [],
@@ -1297,14 +1311,14 @@ function resolveWartimeEvent(rng, stats, skills, career, spec, state, history) {
       nested: [],
     };
   }
-  const raw = applyRawTableText(rng, localEntry.text, stats, skills, career, spec, state, history, 'wartime_event');
-  const localText = displayRuleText(localEntry.text);
+  const raw = applyRawTableText(rng, incidentRulesText(localEntry), stats, skills, career, spec, state, history, 'wartime_event');
+  const localText = incidentDisplayText(localEntry);
   return {
     roll,
-    label: summarizeLocalTableText(localText),
+    label: incidentLabel(localEntry, localText),
     text: localText,
     source: 'wartime_event',
-    tableSource: 'local-pdf',
+    tableSource: incidentTableSource(localEntry),
     checks: raw.checks ?? [],
     nested: raw.nested ?? [],
     applied: raw.applied ?? [],
@@ -1325,14 +1339,14 @@ function resolveNavalEvent(rng, stats, skills, career, spec, state, history) {
       nested: [],
     };
   }
-  const raw = applyRawTableText(rng, localEntry.text, stats, skills, career, spec, state, history, 'naval_event');
-  const localText = displayRuleText(localEntry.text);
+  const raw = applyRawTableText(rng, incidentRulesText(localEntry), stats, skills, career, spec, state, history, 'naval_event');
+  const localText = incidentDisplayText(localEntry);
   return {
     roll,
-    label: summarizeLocalTableText(localText),
+    label: incidentLabel(localEntry, localText),
     text: localText,
     source: 'naval_event',
-    tableSource: 'local-pdf',
+    tableSource: incidentTableSource(localEntry),
     checks: raw.checks ?? [],
     nested: raw.nested ?? [],
     applied: raw.applied ?? [],
@@ -1364,6 +1378,18 @@ function resolveInjury(rng, stats, state, forcedRoll = null) {
 function resolveRolledInjury(rng, stats, state, text, source) {
   if (/same as a result of 2 on the Injury table/i.test(text)) {
     return resolveInjury(rng, stats, { ...state, source }, 2);
+  }
+  if (/roll two dice on (?:the )?Injury table[^.]*higher result/i.test(text)) {
+    return resolveInjury(rng, stats, { ...state, source }, Math.max(d6(rng), d6(rng)));
+  }
+  if (/roll two dice on (?:the )?Injury table[^.]*lower result/i.test(text)) {
+    return resolveInjury(rng, stats, { ...state, source }, Math.min(d6(rng), d6(rng)));
+  }
+  if (/make two Injury table rolls[^.]*higher result/i.test(text)) {
+    return resolveInjury(rng, stats, { ...state, source }, Math.max(d6(rng), d6(rng)));
+  }
+  if (/make two Injury table rolls[^.]*lower result/i.test(text)) {
+    return resolveInjury(rng, stats, { ...state, source }, Math.min(d6(rng), d6(rng)));
   }
   if (/roll twice on (?:the )?Injury table[^.]*taking the higher result|roll on (?:the )?Injury table twice[^.]*taking the higher result/i.test(text)) {
     return resolveInjury(rng, stats, { ...state, source }, Math.max(d6(rng), d6(rng)));
@@ -1404,6 +1430,7 @@ function applyRawTableText(rng, text, stats, skills, career, spec, state, histor
   }
 
   applyAssociationEffects(rng, effectText, state);
+  applyAssetEffects(effectText, state);
   applyStatReductionEffects(rng, effectText, stats);
   applyStatGainLossEffects(rng, effectText, stats);
   applySkillEffects(rng, effectText, skills, career, spec, history, choices);
@@ -1484,7 +1511,8 @@ function applyRawTableText(rng, text, stats, skills, career, spec, state, histor
     result.nested.push(nested);
   }
 
-  const advancementMatch = effectText.match(/\+([124])\s*DM to (?:your |an )?(?:next )?(?:Advancement|promotion)/i);
+  const advancementMatch = effectText.match(/\+([124])\s*DM to (?:your |an )?(?:next )?(?:Advancement|promotion)/i)
+    ?? effectText.match(/Add \+([124])\s*DM to next Advancement check/i);
   if (advancementMatch) {
     const isEitherAdv = /Either .+? or (?:take )?(?:a\s+)?\+?4 DM to/i.test(effectText);
     if (!isEitherAdv || choices.eitherPath !== 'skill') {
@@ -1493,11 +1521,14 @@ function applyRawTableText(rng, text, stats, skills, career, spec, state, histor
   }
   if (/automatically promoted|automatic(?:ally)? promotion|gain a promotion|gain a rank(?!\s+(?:in|of)\b)/i.test(effectText)) result.automaticPromotion = true;
   if (/commission automatically|promotion or a commission automatically/i.test(effectText)) result.automaticCommission = true;
-  const qualificationMatch = effectText.match(/\+([24])\s*DM to (?:the |your )?(?:Qualification|Qualiﬁcation|Qualif.?cation)/i);
+  const qualificationMatch = effectText.match(/\+([24])\s*DM to (?:the |your )?(?:Qualification|Qualiﬁcation|Qualif.?cation)/i)
+    ?? effectText.match(/Add \+([24])\s*DM to next Qualification check/i);
   if (qualificationMatch) state.pending.nextQualificationDm += Number.parseInt(qualificationMatch[1], 10);
-  const survivalPenalty = effectText.match(/[−-]([12])\s*DM to (?:your )?next Survival/i);
+  const survivalPenalty = effectText.match(/[−-]([12])\s*DM to (?:your )?next Survival/i)
+    ?? effectText.match(/Apply -([12])\s*DM to next Survival check/i);
   if (survivalPenalty) state.pending.nextSurvivalDm -= Number.parseInt(survivalPenalty[1], 10);
-  const survivalBonus = effectText.match(/\+([124])\s*DM (?:on|to) (?:your )?next Survival/i);
+  const survivalBonus = effectText.match(/\+([124])\s*DM (?:on|to) (?:your )?next Survival/i)
+    ?? effectText.match(/Apply \+([124])\s*DM to next Survival check/i);
   if (survivalBonus) state.pending.nextSurvivalDm += Number.parseInt(survivalBonus[1], 10);
   if (/must take the Draft/i.test(effectText)) state.pending.forceDraft = true;
   if (/may take the Rogue career for your next term without needing to roll for quali/i.test(effectText)) {
@@ -1508,9 +1539,13 @@ function applyRawTableText(rng, text, stats, skills, career, spec, state, histor
     state.pending.forceCareer = 'Psion';
     state.pending.autoQualifyCareers.add('Psion');
   }
+  if (/Take the Psion career next term/i.test(effectText)) {
+    state.pending.forceCareer = 'Psion';
+    state.pending.autoQualifyCareers.add('Psion');
+  }
   applyQualificationEffects(effectText, state);
-  if (/may not re-enlist in\s+the\s+Scouts/i.test(effectText)) state.pending.blockedCareers.add('Scout');
-  if (/does not cause you to leave|you do not have to leave|not ejected from this career|may stay with|may stay in|may continue (?:on|in|with) this career|you may continue/i.test(effectText)) result.continueCareer = true;
+  if (/may not re-enlist in\s+the\s+Scouts|Block Scout re-enlistment/i.test(effectText)) state.pending.blockedCareers.add('Scout');
+  if (/does not cause you to leave|you do not have to leave|not ejected from this career|may stay with|may stay in|may continue (?:on|in|with) this career|you may continue|May continue in this career/i.test(effectText)) result.continueCareer = true;
   result.applied = diffEffectState(before, stats, skills, state);
   if (effectText !== normalized) result.applied.unshift(`Opportunity accepted: ${summarizeLocalTableText(effectText)}`);
 
@@ -1519,10 +1554,12 @@ function applyRawTableText(rng, text, stats, skills, career, spec, state, histor
 
 function requiresInjuryRoll(text) {
   return ruleSentences(text).some((sentence) => {
-    if (/(?:Contacts?, Allies or family members|roll twice on (?:the )?Injury table for (?:them|him|her))/i.test(sentence)) {
+    if (/(?:Contacts?, Allies or family members|roll twice on (?:the )?Injury table for (?:them|him|her)|Injury table rolls for an associated NPC)/i.test(sentence)) {
       return false;
     }
     return /roll (?:(?:twice|once|two dice) on |on |either [^.]* or [^.]* to avoid a roll on )(?:the )?Injury table/i.test(sentence)
+      || /make two Injury table rolls/i.test(sentence)
+      || /resolve an Injury table result/i.test(sentence)
       || /same as a result of 2 on the Injury table/i.test(sentence)
       || /\byou are injured\b/i.test(sentence);
   });
@@ -1626,6 +1663,15 @@ function applyAssociationEffects(rng, text, state) {
   }
 }
 
+function applyAssetEffects(text, state) {
+  if (!state.awards) return;
+  if (/ship is destroyed|spacecraft is destroyed|your ship .* destroyed|Mark the ship as destroyed/i.test(text)) state.awards.push('Ship destroyed');
+  if (/Gain a Ship Share/i.test(text)) state.awards.push('Ship Share');
+  if (/Gain a Weapon benefit/i.test(text)) state.awards.push('Weapon benefit');
+  if (/Gain an Armour benefit|Gain an Armor benefit/i.test(text)) state.awards.push('Armour benefit');
+  if (/Gain a notable equipment award/i.test(text)) state.awards.push('Equipment award');
+}
+
 function applyStatReductionEffects(rng, text, stats) {
   const reducePair = text.match(/reduce (?:your )?(Strength|Dexterity|Endurance|Intelligence|Education|Social Standing|Str|Dex|End|Int|Edu|Soc)\s+and\s+(?:your )?(Strength|Dexterity|Endurance|Intelligence|Education|Social Standing|Str|Dex|End|Int|Edu|Soc) by (?:one|1|two|2)/i);
   if (reducePair) {
@@ -1636,7 +1682,7 @@ function applyStatReductionEffects(rng, text, stats) {
     }
     return;
   }
-  const reduceMatch = text.match(/Reduce (?:your )?(Strength|Dexterity|Endurance|Intelligence|Education|Social Standing|your Intelligence or Social Standing|Strength, Dexterity or Endurance|Str|Dex|End|Int|Edu|Soc) by ([12]|one|two)/i);
+  const reduceMatch = text.match(/Reduce (?:your )?(Strength|Dexterity|Endurance|Intelligence|Education|Social Standing|your Intelligence or Social Standing|Strength, Dexterity or Endurance|Str, Dex or End|Int or Soc|Str|Dex|End|Int|Edu|Soc) by ([12]|one|two)/i);
   if (!reduceMatch) return;
   const amount = /two|2/i.test(reduceMatch[2]) ? 2 : 1;
   const stat = chooseStatFromText(rng, reduceMatch[1]);
@@ -1671,7 +1717,8 @@ function applySkillEffects(rng, text, skills, career, spec, history, choices = {
   const isEitherAdv = /Either .+? or (?:take )?(?:a\s+)?\+?4 DM to/i.test(text);
 
   const oneOf = text.match(/Gain one of ([^.]+?)(?:\.|,\s*as well|, but|, and| or a Contact|$)/i)
-    ?? text.match(/Gain either ([^.]+?)(?:\.|,\s*as well|, but|, and|$)/i);
+    ?? text.match(/Gain either ([^.]+?)(?:\.|,\s*as well|, but|, and|$)/i)
+    ?? text.match(/Choose one skill gain from:\s*([^.]+?)(?:\.|$)/i);
   if (oneOf) {
     const options = extractSkillOptions(oneOf[1]);
     const picked = choices.gainOneOf && options.includes(choices.gainOneOf) ? choices.gainOneOf : choice(rng, options);
@@ -1698,7 +1745,8 @@ function applySkillEffects(rng, text, skills, career, spec, history, choices = {
     const picked = choices.gainOneOf && options.includes(choices.gainOneOf) ? choices.gainOneOf : choice(rng, options);
     if (picked) gainSkillFromText(rng, skills, picked);
   }
-  const oneLevel = text.match(/Gain one level (?:of|in)\s+([^.]+?)(?:\.|,\s*as well|, but|, and| or a Contact|$)/i);
+  const oneLevel = text.match(/Gain one level (?:of|in)\s+([^.]+?)(?:\.|,\s*as well|, but|, and| or a Contact|$)/i)
+    ?? text.match(/Choose one skill to increase by one level from:\s*([^.]+?)(?:\.|$)/i);
   if (oneLevel) {
     const options = extractSkillOptions(oneLevel[1]);
     const picked = choices.gainOneOf && options.includes(choices.gainOneOf) ? choices.gainOneOf : choice(rng, options);
@@ -1750,12 +1798,14 @@ function applySkillEffects(rng, text, skills, career, spec, history, choices = {
 function applyBenefitEffects(rng, text, state) {
   if (!state.currentSegment) return;
   const benefitDm = text.match(/\+([124])\s*DM to (?:any one |one of your |your |next )?(?:Cash )?Benefits? roll/i)
-    ?? text.match(/gain \+([124])\s*DM to (?:any one |one of your |your |next )?(?:Cash )?Benefits? roll/i);
+    ?? text.match(/gain \+([124])\s*DM to (?:any one |one of your |your |next )?(?:Cash )?Benefits? roll/i)
+    ?? text.match(/Apply \+([124])\s*DM to next Benefits? roll/i);
   if (benefitDm) {
     state.currentSegment.benefitDm += Number.parseInt(benefitDm[1], 10);
   }
   const benefitPenalty = text.match(/[−-]([124])\s*DM (?:modifier )?(?:to|on|for|has) (?:any one |one of your |your |next )?(?:Cash )?Benefits? roll/i)
-    ?? text.match(/Benefits? roll has a [−-]([124])\s*DM/i);
+    ?? text.match(/Benefits? roll has a [−-]([124])\s*DM/i)
+    ?? text.match(/Apply -([124])\s*DM to next Benefits? roll/i);
   if (benefitPenalty) {
     state.currentSegment.benefitDm -= Number.parseInt(benefitPenalty[1], 10);
   }
@@ -1766,7 +1816,7 @@ function applyBenefitEffects(rng, text, state) {
   if (lostBenefitCount) state.currentSegment.lostBenefitRolls += lostBenefitCount;
   else if (/(?:lose|loses|lost) (?:one |a |the |your |this term.?s )?Benefits? roll|Lose one Bene/i.test(text)) state.currentSegment.lostBenefitRolls += 1;
   if (/lose all Benefit rolls from this career/i.test(text)) state.currentSegment.lostBenefitRolls += 99;
-  if (/keep (?:your |the )?Benefit roll|retain this term.?s Benefit roll|may keep your benefit roll/i.test(text)) {
+  if (/keep (?:your |the |this term.?s )?Benefit roll|retain this term.?s Benefit roll|may keep your benefit roll/i.test(text)) {
     state.currentSegment.keepFailedTermBenefit = true;
   }
 }
@@ -1836,9 +1886,14 @@ function applyQualificationEffects(text, state) {
     state.pending.forceCareer = 'Psion';
     state.pending.autoQualifyCareers.add('Psion');
   }
+  if (/Set next-term automatic qualification for Psion/i.test(text)) {
+    state.pending.forceCareer = 'Psion';
+    state.pending.autoQualifyCareers.add('Psion');
+  }
   const mustCareer = text.match(/must take the ([A-Z][A-Za-z ]+?) career next term/i);
   const qualifyCareer = text.match(/automatically qualify for (?:the )?([A-Z][A-Za-z ]+?)(?:\s*\([^)]*\))? career next term/i);
-  for (const match of [mustCareer, qualifyCareer].filter(Boolean)) {
+  const structuredQualifyCareer = text.match(/Set next-term automatic qualification for ([A-Z][A-Za-z ]+?)(?:\.|$)/i);
+  for (const match of [mustCareer, qualifyCareer, structuredQualifyCareer].filter(Boolean)) {
     const career = resolveQualifiedCareer(match[1]);
     if (!career) continue;
     if (match === mustCareer) state.pending.forceCareer = career;
@@ -1871,10 +1926,10 @@ function resolveChecksFromText(rng, text, stats, skills) {
 }
 
 function branchRuleText(text, checks) {
-  if (!checks.length || !/If you (?:succeed|fail)/i.test(text)) return text;
+  if (!checks.length || !/(?:If you (?:succeed|fail)|On (?:successful|failed) check)/i.test(text)) return text;
   const success = checks.some((check) => check.success);
-  const successIndex = text.search(/If you succeed/i);
-  const failIndex = text.search(/If you fail/i);
+  const successIndex = text.search(/(?:If you succeed|On successful check)/i);
+  const failIndex = text.search(/(?:If you fail|On failed check)/i);
   if (successIndex === -1 || failIndex === -1) return text;
   const first = Math.min(successIndex, failIndex);
   const prefix = text.slice(0, first);

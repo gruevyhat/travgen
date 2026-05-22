@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import styles from './App.module.css';
 import { titleCase } from './generators/helpers.js';
-import { modifier, PSI_OPTIONS, STAT_METHODS } from './generators/stats.js';
+import { formatCharacteristicValue, modifier, PSI_OPTIONS, STAT_METHODS } from './generators/stats.js';
 import {
   CAREER_EXPANSIONS,
   CAMPAIGN_MODES,
@@ -1063,7 +1063,7 @@ function CharacterHeader({ character, onRoll, health, onHealthChange }) {
               <span className={styles.statLabel}>{name}</span>
               <span className={styles.statValue}>{value.toString(16).toUpperCase()}</span>
               {health && PHYSICAL_STATS.includes(name) && (
-                <span className={styles.statCurrentValue}>{currentValue}/{value}</span>
+                <span className={styles.statCurrentValue}>{formatCharacteristicValue(currentValue)}/{formatCharacteristicValue(value)}</span>
               )}
               <span className={styles.statMod}>{currentMod >= 0 ? `+${currentMod}` : currentMod}</span>
             </div>

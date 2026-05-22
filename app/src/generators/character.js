@@ -1,11 +1,11 @@
 import gameData from '../data/gameData.json';
 import coreRules from '../data/coreRules.json';
 import structuredCareerIncidents from '../data/structuredCareerIncidents.json';
-import { addSkill, choice, learnSkills, sample, titleCase } from './helpers.js';
+import { choice, learnSkills, sample, titleCase } from './helpers.js';
 import { generateName, ETHNICITIES, GENDERS } from './names.js';
 import { createRng, normalizeSeed } from './random.js';
 import { d3, d6 } from './dice.js';
-import { formatUpp, generateStats, modifier, parseUpp, rollPsiValue } from './stats.js';
+import { formatCharacteristicValue, formatUpp, generateStats, modifier, parseUpp, rollPsiValue } from './stats.js';
 import { generateSpacecraft } from './spacecraft.js';
 import { generateWorldFromRng, deriveEthnicity } from './world.js';
 export { deriveEthnicity } from './world.js';
@@ -473,29 +473,7 @@ export function generateCharacter(options = {}) {
     equipment.push(combatWeapon);
   }
   for (const debt of debts) credits -= debt.amount;
-  // RAW: specialties are only chosen at level 1+; a lone level-0 specialty collapses to the base.
-  // When multiple distinct level-0 specialties exist they are kept — collapsing would lose information.
-  const level0SpecialtyCount = {};
-  for (const key of Object.keys(skills)) {
-    const match = key.match(/^(.+?)\s*\(/);
-    if (match && skills[key] === 0) {
-      const parent = match[1].trim();
-      level0SpecialtyCount[parent] = (level0SpecialtyCount[parent] ?? 0) + 1;
-    }
-  }
-  for (const key of [...Object.keys(skills)]) {
-    const match = key.match(/^(.+?)\s*\(/);
-    if (!match || skills[key] !== 0) continue;
-    const parent = match[1].trim();
-    if ((level0SpecialtyCount[parent] ?? 0) > 1) continue;
-    if (skills[parent] === undefined) skills[parent] = 0;
-    delete skills[key];
-  }
-  // RAW: having any specialty grants the parent at 0 for unspecialized checks.
-  for (const key of Object.keys(skills)) {
-    const match = key.match(/^(.+?)\s*\(/);
-    if (match && skills[match[1]] === undefined) skills[match[1]] = 0;
-  }
+  normalizeSpecialtySkills(skills);
   const combat = buildCombatTable(equipment, skills, stats);
   const psionics = buildPsionics(skills, stats, terms, options);
   const spacecraft = generateSpacecraft(rng, careerPath, benefits, equipment);
@@ -786,8 +764,40 @@ function gainSkill(skills, name, value) {
     // Rank/guaranteed minimums: set to at least value, don't decrement.
     skills[name] = Math.max(skills[name] ?? 0, value);
   } else {
-    addSkill(skills, name, 1);
+    increaseSkill(skills, name, 1);
   }
+  normalizeSpecialtySkills(skills, name);
+}
+
+function increaseSkill(skills, name, amount = 1) {
+  skills[name] = Math.max((skills[name] ?? -3) + amount, amount);
+  normalizeSpecialtySkills(skills, name);
+}
+
+function normalizeSpecialtySkills(skills, changedName = null) {
+  const names = changedName ? [changedName] : Object.keys(skills);
+  const bases = new Set();
+  for (const name of names) {
+    const base = explicitSpecialtyBase(name);
+    if (base) {
+      if (skills[base] === undefined) skills[base] = 0;
+      if (skills[name] < skills[base]) skills[name] = skills[base];
+      bases.add(base);
+    } else {
+      bases.add(name);
+    }
+  }
+  for (const base of bases) {
+    if (skills[base] === undefined) continue;
+    for (const specialty of Object.keys(skills).filter((skill) => explicitSpecialtyBase(skill) === base)) {
+      if (skills[specialty] < skills[base]) skills[specialty] = skills[base];
+    }
+  }
+}
+
+function explicitSpecialtyBase(name) {
+  const match = String(name).match(/^(.+?)\s*\(/);
+  return match ? match[1].trim() : null;
 }
 
 function choiceCredit(career, roll) {
@@ -806,7 +816,7 @@ function choiceBenefit(rng, stats, skills, career, roll) {
   }
   if (Object.values(gameData.SKILLS).some((entries) => entries.some(([skill]) => skill === benefit))) {
     const skill = resolveAwardedSkill(rng, skills, benefit);
-    addSkill(skills, skill, mod);
+    increaseSkill(skills, skill, mod);
     return { name: `${skill} +${mod}`, source: 'benefit', type: 'skill' };
   }
   if (benefit === 'Combat Implant') {
@@ -937,11 +947,19 @@ function skillStep(stage, roll) {
   return {
     stage,
     roll: `${roll.table}: 1d6 = ${roll.roll}`,
-    result: roll.applied ? `${roll.applied.name} ${roll.applied.value}` : `${roll.entry[0]} ${roll.entry[1]}`,
+    result: roll.applied ? appliedResultText(roll.applied) : `${roll.entry[0]} ${roll.entry[1]}`,
     detail: roll.applied?.type === 'stat'
-      ? `Characteristic increase: ${roll.applied.name} is now ${roll.applied.value}.`
-      : `Skill added or improved: ${roll.applied.name} is now ${roll.applied.value}.`,
+      ? `Characteristic increase: ${roll.applied.name} is now ${appliedValueText(roll.applied)}.`
+      : `Skill added or improved: ${roll.applied.name} is now ${appliedValueText(roll.applied)}.`,
   };
+}
+
+function appliedValueText(applied) {
+  return applied?.type === 'stat' ? formatCharacteristicValue(applied.value) : String(applied?.value ?? '');
+}
+
+function appliedResultText(applied) {
+  return `${applied.name} ${appliedValueText(applied)}`;
 }
 
 function detailForIncident(incident) {
@@ -1154,6 +1172,7 @@ function detectEventChoiceType(text) {
 
   // GAIN_ONE_OF: multiple named skill options to choose from
   const oneOf = t.match(/Gain one of ([^.]+?)(?:\.|,\s*as well|, but|, and| or a Contact|$)/i)
+    ?? t.match(/Gain either(?: of)? ([^.]+?)(?:\.|,\s*as well|, but|, and|$)/i)
     ?? t.match(/Gain one level (?:of|in)\s+([^.]+?)(?:\.|,\s*as well|, but| or a Contact|$)/i);
   if (oneOf) {
     const options = extractSkillOptions(oneOf[1]);
@@ -1449,7 +1468,7 @@ function applyRawTableText(rng, text, stats, skills, career, spec, state, histor
         state.currentSegment.lostBenefitRolls += wagerAmount;
       }
       if (/gain one level in whichever skill you used/i.test(normalized)) {
-        addSkill(skills, resolveAwardedSkill(rng, skills, wagerSkill), 1);
+        increaseSkill(skills, resolveAwardedSkill(rng, skills, wagerSkill), 1);
       }
     } else if (isWagerOptional && choices.wagerOptional === true && wagerAmount === 0) {
       // Navy-style single optional wager (wagerOptional=true means user chose to wager)
@@ -1715,17 +1734,19 @@ function applyStatGainLossEffects(rng, text, stats) {
 
 function applySkillEffects(rng, text, skills, career, spec, history, choices = {}) {
   const isEitherAdv = /Either .+? or (?:take )?(?:a\s+)?\+?4 DM to/i.test(text);
+  const choiceSkillKeys = new Set();
 
   const oneOf = text.match(/Gain one of ([^.]+?)(?:\.|,\s*as well|, but|, and| or a Contact|$)/i)
-    ?? text.match(/Gain either ([^.]+?)(?:\.|,\s*as well|, but|, and|$)/i)
+    ?? text.match(/Gain either(?: of)? ([^.]+?)(?:\.|,\s*as well|, but|, and|$)/i)
     ?? text.match(/Choose one skill gain from:\s*([^.]+?)(?:\.|$)/i);
   if (oneOf) {
     const options = extractSkillOptions(oneOf[1]);
+    for (const option of options) choiceSkillKeys.add(skillChoiceKey(option));
     const picked = choices.gainOneOf && options.includes(choices.gainOneOf) ? choices.gainOneOf : choice(rng, options);
     if (picked) gainSkillFromText(rng, skills, picked);
   }
   const directSkill = text.match(/\bGain\s+([A-Z][A-Za-z -]+(?:\s*\([^)]*\))?)\s+([01])\b/);
-  if (directSkill && !/one of/i.test(directSkill[0])) {
+  if (directSkill && !/one of/i.test(directSkill[0]) && !choiceSkillKeys.has(skillChoiceKey(directSkill[1]))) {
     if (!isEitherAdv || choices.eitherPath !== 'dm') {
       gainSkill(skills, resolveAwardedSkill(rng, skills, directSkill[1]), Number.parseInt(directSkill[2], 10));
     }
@@ -1735,7 +1756,10 @@ function applySkillEffects(rng, text, skills, career, spec, history, choices = {
     const regex = /\b(Admin|Advocate|Animals|Art|Astrogation|Athletics|Battle Dress|Broker|Carouse|Comms|Computers|Deception|Diplomat|Drive|Engineer|Explosives|Flyer|Gambler|Gun Combat|Gunner|Heavy Weapons|Investigate|Jack of All Trades|Language|Leadership|Life Science|Mechanic|Medic|Melee|Navigation|Persuade|Physical Science|Pilot|Profession|Recon|Remote Operations|Seafarer|Sensors|Social Science|Space Science|Stealth|Steward|Streetwise|Survival|Tactics|Trade|Vacc Suit|Zero-G)(?:\s*\([^)]*\))?\s+([01])\b/gi;
     let match = regex.exec(sentence);
     while (match) {
-      gainSkill(skills, resolveAwardedSkill(rng, skills, match[0].replace(/\s+[01]$/i, '')), Number.parseInt(match[2], 10));
+      const skillName = match[0].replace(/\s+[01]$/i, '');
+      if (!choiceSkillKeys.has(skillChoiceKey(skillName))) {
+        gainSkill(skills, resolveAwardedSkill(rng, skills, skillName), Number.parseInt(match[2], 10));
+      }
       match = regex.exec(sentence);
     }
   }
@@ -1750,7 +1774,7 @@ function applySkillEffects(rng, text, skills, career, spec, history, choices = {
   if (oneLevel) {
     const options = extractSkillOptions(oneLevel[1]);
     const picked = choices.gainOneOf && options.includes(choices.gainOneOf) ? choices.gainOneOf : choice(rng, options);
-    if (picked) addSkill(skills, resolveAwardedSkill(rng, skills, picked), 1);
+    if (picked) increaseSkill(skills, resolveAwardedSkill(rng, skills, picked), 1);
   }
   const rankSkill = text.match(/\bgain a rank (?:in|of)\s+([^.]+?)(?:\.|, but|, and|, as| as | if |$)/i);
   if (rankSkill) {
@@ -1758,22 +1782,22 @@ function applySkillEffects(rng, text, skills, career, spec, history, choices = {
     const picked = choices.gainOneOf && options.includes(choices.gainOneOf) ? choices.gainOneOf : choice(rng, options);
     const requiresExisting = rankSkill[0].endsWith(' if ')
       && /\balready have\b/i.test(text.slice(rankSkill.index + rankSkill[0].length));
-    if (picked && (!requiresExisting || picked in skills)) addSkill(skills, resolveAwardedSkill(rng, skills, picked), 1);
+    if (picked && (!requiresExisting || picked in skills)) increaseSkill(skills, resolveAwardedSkill(rng, skills, picked), 1);
   }
   const anyTwoScience = /level in each of any two Science/i.test(text);
   if (anyTwoScience) {
     sample(rng, ['Life Science', 'Physical Science', 'Social Science', 'Space Science'], 2)
-      .forEach((skill) => addSkill(skills, resolveAwardedSkill(rng, skills, skill), 1));
+      .forEach((skill) => increaseSkill(skills, resolveAwardedSkill(rng, skills, skill), 1));
   }
   const increase = text.match(/increase ([^.]+?) by one level/i);
   if (increase) {
     if (/any one skill you already have/i.test(increase[1])) {
       // "increase any one skill you already have" — use gainOneOf choice directly
-      if (choices.gainOneOf) addSkill(skills, resolveAwardedSkill(rng, skills, choices.gainOneOf), 1);
+      if (choices.gainOneOf) increaseSkill(skills, resolveAwardedSkill(rng, skills, choices.gainOneOf), 1);
     } else {
       const options = extractSkillOptions(increase[1]);
       const picked = choices.gainOneOf && options.includes(choices.gainOneOf) ? choices.gainOneOf : choice(rng, options);
-      if (picked) addSkill(skills, resolveAwardedSkill(rng, skills, picked), 1);
+      if (picked) increaseSkill(skills, resolveAwardedSkill(rng, skills, picked), 1);
     }
   }
   const anyChoice = text.match(/gain (?:one level in |a level in |)(any one skill|any skill of your choice)/i);
@@ -1793,6 +1817,10 @@ function applySkillEffects(rng, text, skills, career, spec, history, choices = {
   if (bareSkill && isSkillLike(bareSkill[1])) {
     gainSkillFromText(rng, skills, bareSkill[1]);
   }
+}
+
+function skillChoiceKey(skill) {
+  return normalizeSkillName(skill).toLowerCase();
 }
 
 function applyBenefitEffects(rng, text, state) {
@@ -2004,7 +2032,9 @@ function snapshotEffectState(stats, skills, state) {
 function diffEffectState(before, stats, skills, state) {
   const applied = [];
   for (const stat of [...STAT_NAMES, 'Psi']) {
-    if (stats[stat] !== before.stats[stat]) applied.push(`${stat} ${before.stats[stat]} -> ${stats[stat]}`);
+    if (stats[stat] !== before.stats[stat]) {
+      applied.push(`${stat} ${formatCharacteristicValue(before.stats[stat])} -> ${formatCharacteristicValue(stats[stat])}`);
+    }
   }
   for (const [skill, value] of Object.entries(skills)) {
     if (before.skills[skill] !== value) {
@@ -2215,14 +2245,40 @@ function chooseStatFromText(rng, text) {
 }
 
 function extractSkillOptions(text) {
-  return String(text)
-    .replace(/\([^)]*any[^)]*\)/gi, '(any)')
-    .split(/\s*,\s*|\s+or\s+|\s+and\s+/i)
+  return splitTopLevelList(text)
+    .map((item) => item.replace(/\([^)]*any[^)]*\)/gi, '(any)'))
     .map((item) => item.trim())
     .filter(Boolean)
     .filter((item) => !/^(?:take\s+)?(?:a\s+)?\+?\d+\s*DM\b|Advancement|Benefit roll|Injury table|Mishap table|Life Events table/i.test(item))
     .filter((item) => !/^\+?\d+$/.test(item))
-    .map((item) => item.replace(/\s+1$/i, '').replace(/^one level in\s+/i, '').replace(/^either\s+/i, '').trim());
+    .map((item) => item.replace(/\s+[01]\b.*$/i, '').replace(/^one level in\s+/i, '').replace(/^either\s+/i, '').trim());
+}
+
+function splitTopLevelList(text) {
+  const items = [];
+  let current = '';
+  let depth = 0;
+  const source = String(text);
+  for (let index = 0; index < source.length; index += 1) {
+    const char = source[index];
+    if (char === '(') depth += 1;
+    if (char === ')') depth = Math.max(0, depth - 1);
+    if (depth === 0 && char === ',') {
+      items.push(current.trim());
+      current = '';
+      continue;
+    }
+    const separator = depth === 0 ? source.slice(index).match(/^\s+(?:or|and)\s+/i) : null;
+    if (separator) {
+      items.push(current.trim());
+      current = '';
+      index += separator[0].length - 1;
+      continue;
+    }
+    current += char;
+  }
+  items.push(current.trim());
+  return items.filter(Boolean);
 }
 
 function gainSkillFromText(rng, skills, text) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generateStats, modifier, parseUpp } from './stats.js';
+import { formatCharacteristicValue, generateStats, modifier, parseUpp } from './stats.js';
 
 describe('stats generator', () => {
   it('generates reproducible UPP values for a seed', () => {
@@ -27,6 +27,9 @@ describe('stats generator', () => {
       Edu: 8,
       Soc: 8,
     });
+    expect(parsed.upp).toBe('7A9888');
+    expect(formatCharacteristicValue(10)).toBe('A');
+    expect(formatCharacteristicValue(9)).toBe('9');
   });
 
   it('adds psi when requested', () => {

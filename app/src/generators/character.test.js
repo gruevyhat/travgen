@@ -9,6 +9,7 @@ import {
   formatCharacterText,
   generateCharacter,
   extractSkillOptions,
+  gainSkill,
   getRawEventText,
   resolveCareerEvent,
   resolveMishap,
@@ -257,6 +258,40 @@ describe('character generator', () => {
     expect(contactState.contacts).toContain('Contact');
   });
 
+  it('keeps randomly assigned skill specialties and raises them with the base skill', () => {
+    const skills = {};
+
+    gainSkill(skills, 'Drive (wheeled)', 0);
+    expect(skills).toMatchObject({
+      Drive: 0,
+      'Drive (wheeled)': 0,
+    });
+
+    gainSkill(skills, 'Drive', 0);
+    expect(skills).toMatchObject({
+      Drive: 1,
+      'Drive (wheeled)': 1,
+    });
+
+    gainSkill(skills, 'Drive', 0);
+    expect(skills).toMatchObject({
+      Drive: 2,
+      'Drive (wheeled)': 2,
+    });
+  });
+
+  it('applies one chosen skill from structured choose-one incident text', () => {
+    const stats = { Str: 7, Dex: 7, End: 7, Int: 7, Edu: 7, Soc: 7, Psi: 7 };
+    const state = eventState({ career: 'Merchant', spec: 'Merchant Marine', skills: {} });
+
+    resolveCareerEvent(fixedD6(1), 8, stats, state.skills, 'Merchant', 'Merchant Marine', state, [], { gainOneOf: 'Advocate' });
+
+    expect(state.skills.Advocate).toBe(1);
+    expect(state.skills.Admin).toBeUndefined();
+    expect(state.skills.Diplomat).toBeUndefined();
+    expect(state.skills.Investigate).toBeUndefined();
+  });
+
   it('applies less-common stat, benefit, injury, and qualification effects', () => {
     const stats = { Str: 7, Dex: 7, End: 7, Int: 7, Edu: 7, Soc: 7, Psi: 7 };
     const illnessState = eventState({ career: 'Drifter', spec: 'Wanderer', skills: {} });
@@ -307,6 +342,7 @@ describe('character generator', () => {
 
   it('ships non-verbatim structured incident data for production builds', () => {
     const scoutAmbush = structuredCareerIncidents.careers.Scout.events.entries.find((entry) => entry.roll === 3);
+    const merchantTraining = structuredCareerIncidents.careers.Merchant.events.entries.find((entry) => entry.roll === 8);
 
     expect(structuredCareerIncidents.metadata.counts).toMatchObject({
       careers: 57,
@@ -340,6 +376,10 @@ describe('character generator', () => {
       operation: 'modify',
       detail: 'Mark the ship as destroyed.',
     });
+    expect(merchantTraining.rulesText).toBe('Choose one skill gain from: Advocate, Admin, Diplomat, Investigate.');
+    expect(merchantTraining.effects.always).toEqual([
+      'Choose one skill gain from: Advocate, Admin, Diplomat, Investigate.',
+    ]);
     expect(JSON.stringify(structuredCareerIncidents)).not.toContain('Your ship is ambushed by enemy vessels');
     expect(JSON.stringify(structuredCareerIncidents)).not.toContain('Black Ferghus');
   });

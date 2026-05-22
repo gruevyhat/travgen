@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import styles from './App.module.css';
 import bStyles from './CharacterBuilder.module.css';
-import { rollStat, rollPsiValue, formatUpp, modifier, STAT_METHODS, PSI_OPTIONS } from './generators/stats.js';
+import { rollStat, rollPsiValue, formatCharacteristicValue, formatUpp, modifier, STAT_METHODS, PSI_OPTIONS } from './generators/stats.js';
 import {
   CAREER_EXPANSIONS, CAMPAIGN_MODES, WORLDS, ETHNICITIES, GENDERS,
   careerCatalog, careerGroups, rankTitle,
@@ -55,6 +55,18 @@ const DEFAULT_OPTIONS = {
     scoundrel: false, mercenary: false, highGuard: false, scoutBook: false, merchantPrince: false,
   },
 };
+
+function appliedValueText(applied) {
+  return applied?.type === 'stat' ? formatCharacteristicValue(applied.value) : String(applied?.value ?? '');
+}
+
+function appliedResultText(applied) {
+  return `${applied.name} ${appliedValueText(applied)}`;
+}
+
+function randomGender(rng) {
+  return GENDERS[Math.floor(rng() * GENDERS.length)] ?? 'non-binary';
+}
 
 function makeAcc(options) {
   const rng = () => Math.random();
@@ -176,8 +188,9 @@ export function CharacterBuilder({ onViewCharacter }) {
     pushHistory();
     const a = acc.current;
     a.stats = { ...rolledStats };
-    const name = a.options.name || generateName(a.rng, { gender: a.options.gender || 'neutral' });
-    a.options = { ...a.options, name };
+    const gender = a.options.gender || randomGender(a.rng);
+    const name = a.options.name || generateName(a.rng, { gender });
+    a.options = { ...a.options, name, gender };
     a.history[1] = ` Starting UPP: ${formatUpp(a.stats)} [${averageCore(a.stats).toFixed(1)}]`;
     const newBg = backgroundSkillCount(a.stats.Edu);
     if (newBg !== a.backgroundSkills.length) {
@@ -373,10 +386,10 @@ export function CharacterBuilder({ onViewCharacter }) {
       a.currentTerm.steps.push({
         stage: `Service Skill — ${svcTable}`,
         roll: `1d6 = ${svcResult.roll}`,
-        result: svcResult.applied ? `${svcResult.applied.name} ${svcResult.applied.value}` : `${svcResult.entry?.[0]} ${svcResult.entry?.[1]}`,
+        result: svcResult.applied ? appliedResultText(svcResult.applied) : `${svcResult.entry?.[0]} ${svcResult.entry?.[1]}`,
         detail: svcResult.applied?.type === 'stat'
-          ? `${svcResult.applied.name} is now ${svcResult.applied.value}`
-          : `${svcResult.applied?.name ?? ''} is now ${svcResult.applied?.value ?? ''}`,
+          ? `${svcResult.applied.name} is now ${appliedValueText(svcResult.applied)}`
+          : `${svcResult.applied?.name ?? ''} is now ${appliedValueText(svcResult.applied)}`,
       });
       a.currentTerm.SR = (a.currentTerm.SR ?? 0) + 1;
     }
@@ -416,7 +429,7 @@ export function CharacterBuilder({ onViewCharacter }) {
         a.currentTerm.steps.push({
           stage: `Event Skill — ${evtTable}`,
           roll: `1d6 = ${evtSkill.roll}`,
-          result: evtSkill.applied ? `${evtSkill.applied.name} ${evtSkill.applied.value}` : '',
+          result: evtSkill.applied ? appliedResultText(evtSkill.applied) : '',
         });
       }
     }
@@ -431,7 +444,7 @@ export function CharacterBuilder({ onViewCharacter }) {
       term.Commissioned = true;
       term.Rnk = Math.max(term.Rnk ?? 0, 1);
       const rankReward = rankRoll(rng, stats, a.skills, `${a.currentCareer} Officer`, a.currentSpec, 1, a.history);
-      if (rankReward) term.steps.push({ stage: 'Automatic Commission Reward', roll: 'Rank 1', result: rankReward.applied ? `${rankReward.applied.name} ${rankReward.applied.value}` : 'No reward' });
+      if (rankReward) term.steps.push({ stage: 'Automatic Commission Reward', roll: 'Rank 1', result: rankReward.applied ? appliedResultText(rankReward.applied) : 'No reward' });
       commissionResult = { automatic: true, success: true };
     }
     if (!commissionResult && MILITARY_CAREERS.has(a.currentCareer) && !a.commissioned && shouldAttemptCommission(stats, table.Adv)) {
@@ -444,7 +457,7 @@ export function CharacterBuilder({ onViewCharacter }) {
         term.Commissioned = true;
         term.Rnk = Math.max(term.Rnk ?? 0, 1);
         const rankReward = rankRoll(rng, stats, a.skills, `${a.currentCareer} Officer`, a.currentSpec, 1, a.history);
-        if (rankReward) term.steps.push({ stage: 'Commission Reward', roll: 'Rank 1', result: rankReward.applied ? `${rankReward.applied.name} ${rankReward.applied.value}` : 'No reward' });
+        if (rankReward) term.steps.push({ stage: 'Commission Reward', roll: 'Rank 1', result: rankReward.applied ? appliedResultText(rankReward.applied) : 'No reward' });
       }
       term.steps.push({ stage: 'Commission', roll: formatCheckRoll(cr), result: cr.success ? 'Commissioned' : 'Not commissioned', detail: 'Soc 8+' });
       commissionResult = cr;
@@ -461,7 +474,7 @@ export function CharacterBuilder({ onViewCharacter }) {
     if (term.event?.automaticPromotion && !term.event?.automaticCommission) {
       term.Rnk = rankForTerm(a.termIndex, a.terms, a.currentCareer, true, a.commissioned || term.Commissioned, term.Rnk);
       const rankReward = rankRoll(rng, stats, a.skills, a.commissioned ? `${a.currentCareer} Officer` : a.currentCareer, a.currentSpec, term.Rnk, a.history);
-      if (rankReward) term.steps.push({ stage: 'Automatic Promotion Reward', roll: `Rank ${term.Rnk}`, result: rankReward.applied ? `${rankReward.applied.name} ${rankReward.applied.value}` : 'No reward' });
+      if (rankReward) term.steps.push({ stage: 'Automatic Promotion Reward', roll: `Rank ${term.Rnk}`, result: rankReward.applied ? appliedResultText(rankReward.applied) : 'No reward' });
       autoPromoted = true;
     }
     if (term.A && !autoPromoted) {
@@ -471,7 +484,7 @@ export function CharacterBuilder({ onViewCharacter }) {
       const advTable = advTables[Math.floor(rng() * advTables.length)];
       const advSkill = skillRollOnTable(rng, a.stats, a.skills, a.currentCareer, a.currentSpec, advTable, a.history);
       if (advSkill) {
-        term.steps.push({ stage: `Advancement Skill — ${advTable}`, roll: `1d6 = ${advSkill.roll}`, result: advSkill.applied ? `${advSkill.applied.name} ${advSkill.applied.value}` : '' });
+        term.steps.push({ stage: `Advancement Skill — ${advTable}`, roll: `1d6 = ${advSkill.roll}`, result: advSkill.applied ? appliedResultText(advSkill.applied) : '' });
       }
     } else {
       term.Rnk = rankForTerm(a.termIndex, a.terms, a.currentCareer, Boolean(autoPromoted), a.commissioned || term.Commissioned, term.Rnk);
@@ -479,7 +492,7 @@ export function CharacterBuilder({ onViewCharacter }) {
     // Rank reward
     if (term.A) {
       const rankReward = rankRoll(rng, a.stats, a.skills, a.commissioned ? `${a.currentCareer} Officer` : a.currentCareer, a.currentSpec, term.Rnk, a.history);
-      if (rankReward) term.steps.push({ stage: 'Rank Reward', roll: `Rank ${term.Rnk}`, result: rankReward.applied ? `${rankReward.applied.name} ${rankReward.applied.value}` : 'No reward' });
+      if (rankReward) term.steps.push({ stage: 'Rank Reward', roll: `Rank ${term.Rnk}`, result: rankReward.applied ? appliedResultText(rankReward.applied) : 'No reward' });
     }
 
     finalizeTerm(false);
@@ -550,10 +563,10 @@ export function CharacterBuilder({ onViewCharacter }) {
     a.currentTerm.steps.push({
       stage: `${a.pendingSkillPicks[0]?.type === 'advancement' ? 'Advancement Skill' : 'Service Skill'} — ${tableName}`,
       roll: `1d6 = ${result.roll}`,
-      result: result.applied ? `${result.applied.name} ${result.applied.value}` : `${result.entry[0]} ${result.entry[1]}`,
+      result: result.applied ? appliedResultText(result.applied) : `${result.entry[0]} ${result.entry[1]}`,
       detail: result.applied?.type === 'stat'
-        ? `Characteristic increase: ${result.applied.name} is now ${result.applied.value}.`
-        : `Skill gained: ${result.applied.name} is now ${result.applied.value}.`,
+        ? `Characteristic increase: ${result.applied.name} is now ${appliedValueText(result.applied)}.`
+        : `Skill gained: ${result.applied.name} is now ${appliedValueText(result.applied)}.`,
     });
     a.currentTerm.SR = (a.currentTerm.SR ?? 0) + 1;
     const context = a.pendingSkillPicks[0]?.type ?? 'service';
@@ -702,7 +715,7 @@ export function CharacterBuilder({ onViewCharacter }) {
         term.steps.push({
           stage: 'Automatic Commission Reward',
           roll: `Rank 1`,
-          result: rankReward.applied ? `${rankReward.applied.name} ${rankReward.applied.value}` : 'No reward',
+          result: rankReward.applied ? appliedResultText(rankReward.applied) : 'No reward',
         });
       }
       commissionResult = { automatic: true, success: true };
@@ -724,7 +737,7 @@ export function CharacterBuilder({ onViewCharacter }) {
           term.steps.push({
             stage: 'Commission Reward',
             roll: `Rank 1`,
-            result: rankReward.applied ? `${rankReward.applied.name} ${rankReward.applied.value}` : 'No reward',
+            result: rankReward.applied ? appliedResultText(rankReward.applied) : 'No reward',
           });
         }
       }
@@ -762,7 +775,7 @@ export function CharacterBuilder({ onViewCharacter }) {
         term.steps.push({
           stage: 'Automatic Promotion Reward',
           roll: `Rank ${term.Rnk}`,
-          result: rankReward.applied ? `${rankReward.applied.name} ${rankReward.applied.value}` : 'No reward',
+          result: rankReward.applied ? appliedResultText(rankReward.applied) : 'No reward',
         });
       }
       autoPromoted = true;
@@ -803,7 +816,7 @@ export function CharacterBuilder({ onViewCharacter }) {
         term.steps.push({
           stage: 'Rank Reward',
           roll: `Rank ${term.Rnk}`,
-          result: rankReward.applied ? `${rankReward.applied.name} ${rankReward.applied.value}` : 'No reward',
+          result: rankReward.applied ? appliedResultText(rankReward.applied) : 'No reward',
         });
       }
     }
@@ -975,30 +988,28 @@ export function CharacterBuilder({ onViewCharacter }) {
     const a = acc.current;
     const { rng, stats, skills, terms, benefits, equipment, contacts, enemies, awards, injuries, events, mishaps, lifeEvents, aging, debts, options, homeworld, backgroundSkills, history } = a;
 
-    // Clean up skills (specialty level-0 promotion)
-    for (const key of [...Object.keys(skills)]) {
-      const match = key.match(/^(.+?)\s*\(/);
-      if (!match || skills[key] !== 0) continue;
-      const parent = match[1].trim();
-      if (skills[parent] === undefined) skills[parent] = 0;
-      delete skills[key];
-    }
+    // Keep explicitly learned specialties visible while retaining the base skill for unspecialized checks.
     for (const key of Object.keys(skills)) {
       const match = key.match(/^(.+?)\s*\(/);
-      if (match && skills[match[1]] === undefined) skills[match[1]] = 0;
+      if (!match) continue;
+      const parent = match[1].trim();
+      if (skills[parent] === undefined) skills[parent] = 0;
+      if (skills[key] < skills[parent]) skills[key] = skills[parent];
     }
 
     const age = 18 + terms.length * 4;
     const personality = options.personality ? generatePersonality(rng) : null;
     const careerPath = summarizeCareerPath(terms);
     const finalUpp = formatUpp(stats, options.psi ? stats.Psi : null);
+    const characterGender = options.gender || randomGender(rng);
+    const characterName = options.name || generateName(rng, { gender: characterGender });
     for (const debt of debts) a.credits -= debt.amount;
 
     const combat = buildCombatTable(equipment, skills, stats);
     const psionics = buildPsionics(skills, stats, terms, options);
     const spacecraft = generateSpacecraft(rng, careerPath, benefits, equipment);
     const resume = buildResume({ terms, skills, benefits, equipment, contacts, enemies, awards, injuries, events, mishaps, lifeEvents, careerPath });
-    const bio = buildCharacterBio({ name: options.name, gender: options.gender || 'neutral', homeworld, backgroundSkills: backgroundSkills.map(([skill]) => skill), careerPath, events, mishaps, lifeEvents });
+    const bio = buildCharacterBio({ name: characterName, gender: characterGender, homeworld, backgroundSkills: backgroundSkills.map(([skill]) => skill), careerPath, events, mishaps, lifeEvents });
     const pension = calculatePension(terms);
     const totalDebt = debts.reduce((sum, d) => sum + d.amount, 0);
     const careerHistory = terms.map((term) => {
@@ -1020,9 +1031,9 @@ export function CharacterBuilder({ onViewCharacter }) {
 
     const character = {
       seed: 'interactive',
-      identity: { name: options.name, gender: options.gender || 'neutral', ethnicity: 'traveller' },
-      name: options.name,
-      gender: options.gender || 'neutral',
+      identity: { name: characterName, gender: characterGender, ethnicity: 'traveller' },
+      name: characterName,
+      gender: characterGender,
       ethnicity: 'traveller',
       campaignMode: options.campaignMode || 'standard',
       homeworld,
@@ -1313,7 +1324,10 @@ function StatsPhase({ stats, onRerollAll, onSwap, onConfirm }) {
   const [dragging, setDragging] = useState(null);
   const [over, setOver] = useState(null);
   const upp = formatUpp(stats);
-  const avg = (STAT_NAMES.reduce((s, n) => s + (stats[n] ?? 0), 0) / 6).toFixed(1);
+  const values = STAT_NAMES.map((name) => stats[name] ?? 0);
+  const avgValue = values.reduce((sum, value) => sum + value, 0) / values.length;
+  const avg = avgValue.toFixed(1);
+  const stdev = Math.sqrt(values.reduce((sum, value) => sum + ((value - avgValue) ** 2), 0) / values.length).toFixed(1);
 
   function handleDragStart(e, name) {
     setDragging(name);
@@ -1359,7 +1373,7 @@ function StatsPhase({ stats, onRerollAll, onSwap, onConfirm }) {
             >
               <span className={bStyles.statDragHandle}>⠿</span>
               <span className={bStyles.statRollName}>{name}</span>
-              <span className={bStyles.statRollValue}>{stats[name]?.toString(16).toUpperCase()}</span>
+              <span className={bStyles.statRollValue}>{formatCharacteristicValue(stats[name])}</span>
               <span className={bStyles.statRollMod}>{modifier(stats[name] ?? 7) >= 0 ? `+${modifier(stats[name] ?? 7)}` : modifier(stats[name] ?? 7)}</span>
             </div>
           ))}
@@ -1367,6 +1381,7 @@ function StatsPhase({ stats, onRerollAll, onSwap, onConfirm }) {
         <div className={bStyles.statSummary}>
           <strong>UPP: {upp}</strong>
           <span>Average: {avg}</span>
+          <span>St. Dev.: {stdev}</span>
         </div>
       </div>
       <div className={bStyles.phaseFooter}>
@@ -1700,7 +1715,7 @@ function SkillResultPhase({ data, onContinue }) {
         <p className={styles.kicker}>{labelMap[context] ?? 'Skill Roll'} — {tableName}</p>
         <h2>
           {result.applied
-            ? `${result.applied.name} ${result.applied.value}`
+            ? appliedResultText(result.applied)
             : `${result.entry?.[0]} ${result.entry?.[1]}`}
         </h2>
         <p className={bStyles.phaseDesc}>1d6 = {result.roll}</p>
@@ -1709,7 +1724,7 @@ function SkillResultPhase({ data, onContinue }) {
         {result.applied && (
           <div className={bStyles.resultBlock}>
             <p className={bStyles.resultLabel}>{result.applied.type === 'stat' ? 'Characteristic increased' : 'Skill gained or improved'}</p>
-            <p className={bStyles.resultValue}>{result.applied.name} is now <strong>{result.applied.value}</strong></p>
+            <p className={bStyles.resultValue}>{result.applied.name} is now <strong>{appliedValueText(result.applied)}</strong></p>
           </div>
         )}
       </div>

@@ -1317,11 +1317,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Drive (any), Flyer (any), Pilot (any), Gunner (any).",
-                "Gain Drive (any) 1.",
-                "Gain Flyer (any) 1.",
-                "Gain Pilot (any) 1.",
-                "Gain Gunner (any) 1."
+                "Choose one skill gain from: Drive (any), Flyer (any), Pilot (any), Gunner (any)."
               ],
               "success": [],
               "failure": [],
@@ -1334,25 +1330,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Drive (any), Flyer (any), Pilot (any), Gunner (any)."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Drive (any) 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Flyer (any) 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Pilot (any) 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Gunner (any) 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Drive (any), Flyer (any), Pilot (any), Gunner (any). Gain Drive (any) 1. Gain Flyer (any) 1. Gain Pilot (any) 1. Gain Gunner (any) 1.",
+            "rulesText": "Choose one skill gain from: Drive (any), Flyer (any), Pilot (any), Gunner (any).",
             "tags": [
               "training"
             ]
@@ -1721,11 +1701,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Vacc Suit, Engineer (any), Recon.",
-                "Gain Vacc Suit 1.",
-                "Gain Engineer (any) 1.",
-                "Gain Animals (riding training) 1.",
-                "Gain Recon 1."
+                "Choose one skill gain from: Vacc Suit, Engineer (any), Animals (riding or training), Recon."
               ],
               "success": [],
               "failure": [],
@@ -1737,28 +1713,10 @@
               {
                 "type": "skill",
                 "operation": "add",
-                "detail": "Choose one skill gain from: Vacc Suit, Engineer (any), Recon."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Vacc Suit 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Engineer (any) 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Animals (riding training) 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Recon 1."
+                "detail": "Choose one skill gain from: Vacc Suit, Engineer (any), Animals (riding or training), Recon."
               }
             ],
-            "rulesText": "Choose one skill gain from: Vacc Suit, Engineer (any), Recon. Gain Vacc Suit 1. Gain Engineer (any) 1. Gain Animals (riding training) 1. Gain Recon 1.",
+            "rulesText": "Choose one skill gain from: Vacc Suit, Engineer (any), Animals (riding or training), Recon.",
             "tags": [
               "opposition",
               "training"
@@ -1776,11 +1734,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Stealth, Streetwise, Persuade, Recon.",
-                "Gain Stealth 1.",
-                "Gain Streetwise 1.",
-                "Gain Persuade 1.",
-                "Gain Recon 1."
+                "Choose one skill gain from: Stealth, Streetwise, Persuade, Recon."
               ],
               "success": [],
               "failure": [],
@@ -1793,29 +1747,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Stealth, Streetwise, Persuade, Recon."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Stealth 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Streetwise 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Persuade 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Recon 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Stealth, Streetwise, Persuade, Recon. Gain Stealth 1. Gain Streetwise 1. Gain Persuade 1. Gain Recon 1.",
+            "rulesText": "Choose one skill gain from: Stealth, Streetwise, Persuade, Recon.",
             "tags": [
               "training"
             ]
@@ -1991,11 +1925,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Admin, Investigate, Deception, Recon.",
-                "Gain Admin 1.",
-                "Gain Investigate 1.",
-                "Gain Deception 1.",
-                "Gain Recon 1."
+                "Choose one skill gain from: Admin, Investigate, Deception, Recon."
               ],
               "success": [],
               "failure": [],
@@ -2008,29 +1938,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Admin, Investigate, Deception, Recon."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Admin 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Investigate 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Deception 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Recon 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Admin, Investigate, Deception, Recon. Gain Admin 1. Gain Investigate 1. Gain Deception 1. Gain Recon 1.",
+            "rulesText": "Choose one skill gain from: Admin, Investigate, Deception, Recon.",
             "tags": [
               "training"
             ]
@@ -2384,11 +2294,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Advocate, Persuade, Explosives, Streetwise.",
-                "Gain Advocate 1.",
-                "Gain Persuade 1.",
-                "Gain Explosives 1.",
-                "Gain Streetwise 1."
+                "Choose one skill gain from: Advocate, Persuade, Explosives, Streetwise."
               ],
               "success": [
                 "Add +2 DM to next Advancement check.",
@@ -2406,26 +2312,6 @@
                 "detail": "Choose one skill gain from: Advocate, Persuade, Explosives, Streetwise."
               },
               {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Advocate 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Persuade 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Explosives 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Streetwise 1."
-              },
-              {
                 "type": "advancement",
                 "operation": "modify",
                 "detail": "Add +2 DM to next Advancement check."
@@ -2435,7 +2321,7 @@
                 "detail": "Apply -2 DM to next Survival check."
               }
             ],
-            "rulesText": "On successful check: Add +2 DM to next Advancement check. Apply -2 DM to next Survival check. Either way, Choose one skill gain from: Advocate, Persuade, Explosives, Streetwise. Gain Advocate 1. Gain Persuade 1. Gain Explosives 1. Gain Streetwise 1.",
+            "rulesText": "On successful check: Add +2 DM to next Advancement check. Apply -2 DM to next Survival check. Either way, Choose one skill gain from: Advocate, Persuade, Explosives, Streetwise.",
             "tags": [
               "training",
               "advancement",
@@ -3684,10 +3570,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Carouse, Persuade, Steward.",
-                "Gain Carouse 1.",
-                "Gain Persuade 1.",
-                "Gain Steward 1."
+                "Choose one skill gain from: Carouse, Persuade, Steward."
               ],
               "success": [],
               "failure": [],
@@ -3700,24 +3583,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Carouse, Persuade, Steward."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Carouse 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Persuade 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Steward 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Carouse, Persuade, Steward. Gain Carouse 1. Gain Persuade 1. Gain Steward 1.",
+            "rulesText": "Choose one skill gain from: Carouse, Persuade, Steward.",
             "tags": [
               "relationship"
             ]
@@ -3950,11 +3818,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Streetwise, Investigate, Recon, Stealth.",
-                "Gain Streetwise 1.",
-                "Gain Investigate 1.",
-                "Gain Recon 1.",
-                "Gain Stealth 1."
+                "Choose one skill gain from: Streetwise, Investigate, Recon, Stealth."
               ],
               "success": [],
               "failure": [],
@@ -3967,29 +3831,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Streetwise, Investigate, Recon, Stealth."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Streetwise 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Investigate 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Recon 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Stealth 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Streetwise, Investigate, Recon, Stealth. Gain Streetwise 1. Gain Investigate 1. Gain Recon 1. Gain Stealth 1.",
+            "rulesText": "Choose one skill gain from: Streetwise, Investigate, Recon, Stealth.",
             "tags": [
               "opposition",
               "training"
@@ -4196,11 +4040,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Survival, Pilot (any), Persuade, Streetwise.",
-                "Gain Survival 1.",
-                "Gain Pilot (any) 1.",
-                "Gain Persuade 1.",
-                "Gain Streetwise 1."
+                "Choose one skill gain from: Survival, Pilot (any), Persuade, Streetwise."
               ],
               "success": [],
               "failure": [],
@@ -4213,28 +4053,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Survival, Pilot (any), Persuade, Streetwise."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Survival 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Pilot (any) 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Persuade 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Streetwise 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Survival, Pilot (any), Persuade, Streetwise. Gain Survival 1. Gain Pilot (any) 1. Gain Persuade 1. Gain Streetwise 1.",
+            "rulesText": "Choose one skill gain from: Survival, Pilot (any), Persuade, Streetwise.",
             "tags": [
               "training",
               "survival"
@@ -4326,11 +4147,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Survival, Stealth, Deception, Streetwise.",
-                "Gain Survival 1.",
-                "Gain Stealth 1.",
-                "Gain Deception 1.",
-                "Gain Streetwise 1."
+                "Choose one skill gain from: Survival, Stealth, Deception, Streetwise."
               ],
               "success": [],
               "failure": [],
@@ -4343,29 +4160,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Survival, Stealth, Deception, Streetwise."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Survival 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Stealth 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Deception 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Streetwise 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Survival, Stealth, Deception, Streetwise. Gain Survival 1. Gain Stealth 1. Gain Deception 1. Gain Streetwise 1.",
+            "rulesText": "Choose one skill gain from: Survival, Stealth, Deception, Streetwise.",
             "tags": [
               "opposition",
               "training",
@@ -4547,11 +4344,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Recon, Gun Combat (any), Leadership, Comms.",
-                "Gain Recon 1.",
-                "Gain Gun Combat (any) 1.",
-                "Gain Leadership 1.",
-                "Gain Comms 1."
+                "Choose one skill gain from: Recon, Gun Combat (any), Leadership, Comms."
               ],
               "success": [],
               "failure": [],
@@ -4564,28 +4357,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Recon, Gun Combat (any), Leadership, Comms."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Recon 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Gun Combat (any) 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Leadership 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Comms 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Recon, Gun Combat (any), Leadership, Comms. Gain Recon 1. Gain Gun Combat (any) 1. Gain Leadership 1. Gain Comms 1.",
+            "rulesText": "Choose one skill gain from: Recon, Gun Combat (any), Leadership, Comms.",
             "tags": [
               "training"
             ]
@@ -5227,11 +5001,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Advocate, Admin, Diplomat, Investigate.",
-                "Gain Advocate 1.",
-                "Gain Admin 1.",
-                "Gain Diplomat 1.",
-                "Gain Investigate 1."
+                "Choose one skill gain from: Advocate, Admin, Diplomat, Investigate."
               ],
               "success": [],
               "failure": [],
@@ -5244,29 +5014,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Advocate, Admin, Diplomat, Investigate."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Advocate 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Admin 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Diplomat 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Investigate 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Advocate, Admin, Diplomat, Investigate. Gain Advocate 1. Gain Admin 1. Gain Diplomat 1. Gain Investigate 1.",
+            "rulesText": "Choose one skill gain from: Advocate, Admin, Diplomat, Investigate.",
             "tags": [
               "training"
             ]
@@ -5790,10 +5540,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Sensors, Engineer (any), Pilot (any).",
-                "Gain Sensors 1.",
-                "Gain Engineer (any) 1.",
-                "Gain Pilot (any) 1."
+                "Choose one skill gain from: Sensors, Engineer (any), Pilot (any)."
               ],
               "success": [],
               "failure": [],
@@ -5806,22 +5553,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Sensors, Engineer (any), Pilot (any)."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Sensors 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Engineer (any) 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Pilot (any) 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Sensors, Engineer (any), Pilot (any). Gain Sensors 1. Gain Engineer (any) 1. Gain Pilot (any) 1.",
+            "rulesText": "Choose one skill gain from: Sensors, Engineer (any), Pilot (any).",
             "tags": [
               "training"
             ]
@@ -5867,9 +5601,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Recon, Steward.",
-                "Gain Recon 1.",
-                "Gain Steward 1."
+                "Choose one skill gain from: Recon, Steward."
               ],
               "success": [],
               "failure": [],
@@ -5882,19 +5614,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Recon, Steward."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Recon 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Steward 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Recon, Steward. Gain Recon 1. Gain Steward 1.",
+            "rulesText": "Choose one skill gain from: Recon, Steward.",
             "tags": [
               "relationship"
             ]
@@ -6407,11 +6129,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Animals (riding), Art (any), Carouse, Streetwise.",
-                "Gain Animals (riding) 1.",
-                "Gain Art (any) 1.",
-                "Gain Carouse 1.",
-                "Gain Streetwise 1."
+                "Choose one skill gain from: Animals (riding), Art (any), Carouse, Streetwise."
               ],
               "success": [],
               "failure": [],
@@ -6424,27 +6142,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Animals (riding), Art (any), Carouse, Streetwise."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Animals (riding) 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Art (any) 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Carouse 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Streetwise 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Animals (riding), Art (any), Carouse, Streetwise. Gain Animals (riding) 1. Gain Art (any) 1. Gain Carouse 1. Gain Streetwise 1.",
+            "rulesText": "Choose one skill gain from: Animals (riding), Art (any), Carouse, Streetwise.",
             "tags": [
               "training"
             ]
@@ -7127,11 +6827,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Computers, Sensors, Comms, Mechanic.",
-                "Gain Computers 1.",
-                "Gain Sensors 1.",
-                "Gain Comms 1.",
-                "Gain Mechanic 1."
+                "Choose one skill gain from: Computers, Sensors, Comms, Mechanic."
               ],
               "success": [],
               "failure": [],
@@ -7144,29 +6840,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Computers, Sensors, Comms, Mechanic."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Computers 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Sensors 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Comms 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Mechanic 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Computers, Sensors, Comms, Mechanic. Gain Computers 1. Gain Sensors 1. Gain Comms 1. Gain Mechanic 1.",
+            "rulesText": "Choose one skill gain from: Computers, Sensors, Comms, Mechanic.",
             "tags": [
               "training"
             ]
@@ -7300,11 +6976,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Streetwise, Stealth, Melee (any), Gun Combat (any).",
-                "Gain Streetwise 1.",
-                "Gain Stealth 1.",
-                "Gain Melee (any) 1.",
-                "Gain Gun Combat (any) 1."
+                "Choose one skill gain from: Streetwise, Stealth, Melee (any), Gun Combat (any)."
               ],
               "success": [],
               "failure": [],
@@ -7317,27 +6989,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Streetwise, Stealth, Melee (any), Gun Combat (any)."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Streetwise 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Stealth 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Melee (any) 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Gun Combat (any) 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Streetwise, Stealth, Melee (any), Gun Combat (any). Gain Streetwise 1. Gain Stealth 1. Gain Melee (any) 1. Gain Gun Combat (any) 1.",
+            "rulesText": "Choose one skill gain from: Streetwise, Stealth, Melee (any), Gun Combat (any).",
             "tags": [
               "opposition",
               "training"
@@ -7625,11 +7279,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Deception, Zero-G, Gunner (any).",
-                "Gain Deception 1.",
-                "Gain Pilot (small craft spacecraft) 1.",
-                "Gain Zero-G 1.",
-                "Gain Gunner (any) 1."
+                "Choose one skill gain from: Deception, Pilot (small craft or spacecraft), Zero-G, Gunner (any)."
               ],
               "success": [],
               "failure": [],
@@ -7641,28 +7291,10 @@
               {
                 "type": "skill",
                 "operation": "add",
-                "detail": "Choose one skill gain from: Deception, Zero-G, Gunner (any)."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Deception 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Pilot (small craft spacecraft) 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Zero-G 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Gunner (any) 1."
+                "detail": "Choose one skill gain from: Deception, Pilot (small craft or spacecraft), Zero-G, Gunner (any)."
               }
             ],
-            "rulesText": "Choose one skill gain from: Deception, Zero-G, Gunner (any). Gain Deception 1. Gain Pilot (small craft spacecraft) 1. Gain Zero-G 1. Gain Gunner (any) 1.",
+            "rulesText": "Choose one skill gain from: Deception, Pilot (small craft or spacecraft), Zero-G, Gunner (any).",
             "tags": [
               "training"
             ]
@@ -7817,10 +7449,6 @@
             "effects": {
               "always": [
                 "Choose one skill gain from: Medic, Engineer (any), Computers, Investigate.",
-                "Gain Medic 1.",
-                "Gain Engineer (any) 1.",
-                "Gain Computers 1.",
-                "Gain Investigate 1.",
                 "Gain a Patron."
               ],
               "success": [],
@@ -7836,32 +7464,13 @@
                 "detail": "Choose one skill gain from: Medic, Engineer (any), Computers, Investigate."
               },
               {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Medic 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Engineer (any) 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Computers 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Investigate 1."
-              },
-              {
                 "type": "relationship",
                 "operation": "add",
                 "target": "patron",
                 "detail": "Gain a Patron."
               }
             ],
-            "rulesText": "Choose one skill gain from: Medic, Engineer (any), Computers, Investigate. Gain Medic 1. Gain Engineer (any) 1. Gain Computers 1. Gain Investigate 1. Gain a Patron.",
+            "rulesText": "Choose one skill gain from: Medic, Engineer (any), Computers, Investigate. Gain a Patron.",
             "tags": [
               "relationship",
               "training",
@@ -8097,11 +7706,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Admin, Advocate, Persuade, Diplomat.",
-                "Gain Admin 1.",
-                "Gain Advocate 1.",
-                "Gain Persuade 1.",
-                "Gain Diplomat 1."
+                "Choose one skill gain from: Admin, Advocate, Persuade, Diplomat."
               ],
               "success": [],
               "failure": [],
@@ -8114,29 +7719,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Admin, Advocate, Persuade, Diplomat."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Admin 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Advocate 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Persuade 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Diplomat 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Admin, Advocate, Persuade, Diplomat. Gain Admin 1. Gain Advocate 1. Gain Persuade 1. Gain Diplomat 1.",
+            "rulesText": "Choose one skill gain from: Admin, Advocate, Persuade, Diplomat.",
             "tags": [
               "training"
             ]
@@ -8352,7 +7937,7 @@
             "effects": {
               "always": [
                 "Gain Survival 1.",
-                "Gain Athletics (co- ordination endurance) 1."
+                "Gain Athletics (co- ordination or endurance) 1."
               ],
               "success": [],
               "failure": [],
@@ -8369,10 +7954,10 @@
               {
                 "type": "characteristic",
                 "operation": "add",
-                "detail": "Gain Athletics (co- ordination endurance) 1."
+                "detail": "Gain Athletics (co- ordination or endurance) 1."
               }
             ],
-            "rulesText": "Gain Survival 1. Gain Athletics (co- ordination endurance) 1.",
+            "rulesText": "Gain Survival 1. Gain Athletics (co- ordination or endurance) 1.",
             "tags": [
               "training",
               "survival"
@@ -8597,11 +8182,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Survival, Recon, Life Science (any).",
-                "Gain Animals (riding training) 1.",
-                "Gain Survival 1.",
-                "Gain Recon 1.",
-                "Gain Life Science (any) 1."
+                "Choose one skill gain from: Animals (riding or training), Survival, Recon, Life Science (any)."
               ],
               "success": [],
               "failure": [],
@@ -8613,28 +8194,10 @@
               {
                 "type": "skill",
                 "operation": "add",
-                "detail": "Choose one skill gain from: Survival, Recon, Life Science (any)."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Animals (riding training) 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Survival 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Recon 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Life Science (any) 1."
+                "detail": "Choose one skill gain from: Animals (riding or training), Survival, Recon, Life Science (any)."
               }
             ],
-            "rulesText": "Choose one skill gain from: Survival, Recon, Life Science (any). Gain Animals (riding training) 1. Gain Survival 1. Gain Recon 1. Gain Life Science (any) 1.",
+            "rulesText": "Choose one skill gain from: Animals (riding or training), Survival, Recon, Life Science (any).",
             "tags": [
               "training",
               "survival",
@@ -8685,11 +8248,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Astrogation, Navigation, Pilot (small craft), Mechanic.",
-                "Gain Astrogation 1.",
-                "Gain Navigation 1.",
-                "Gain Pilot (small craft) 1.",
-                "Gain Mechanic 1."
+                "Choose one skill gain from: Astrogation, Navigation, Pilot (small craft), Mechanic."
               ],
               "success": [],
               "failure": [],
@@ -8702,28 +8261,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Astrogation, Navigation, Pilot (small craft), Mechanic."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Astrogation 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Navigation 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Pilot (small craft) 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Mechanic 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Astrogation, Navigation, Pilot (small craft), Mechanic. Gain Astrogation 1. Gain Navigation 1. Gain Pilot (small craft) 1. Gain Mechanic 1.",
+            "rulesText": "Choose one skill gain from: Astrogation, Navigation, Pilot (small craft), Mechanic.",
             "tags": [
               "training"
             ]
@@ -9342,10 +8882,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Admin, Investigate, Diplomat.",
-                "Gain Admin 1.",
-                "Gain Investigate 1.",
-                "Gain Diplomat 1."
+                "Choose one skill gain from: Admin, Investigate, Diplomat."
               ],
               "success": [],
               "failure": [],
@@ -9358,24 +8895,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Admin, Investigate, Diplomat."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Admin 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Investigate 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Diplomat 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Admin, Investigate, Diplomat. Gain Admin 1. Gain Investigate 1. Gain Diplomat 1.",
+            "rulesText": "Choose one skill gain from: Admin, Investigate, Diplomat.",
             "tags": [
               "relationship",
               "training"
@@ -10144,10 +9666,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Computers, Comms, Leadership.",
-                "Gain Computers 1.",
-                "Gain Comms 1.",
-                "Gain Leadership 1."
+                "Choose one skill gain from: Computers, Comms, Leadership."
               ],
               "success": [],
               "failure": [],
@@ -10160,24 +9679,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Computers, Comms, Leadership."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Computers 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Comms 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Leadership 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Computers, Comms, Leadership. Gain Computers 1. Gain Comms 1. Gain Leadership 1.",
+            "rulesText": "Choose one skill gain from: Computers, Comms, Leadership.",
             "tags": [
               "training"
             ]
@@ -11005,9 +10509,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Leadership, Tactics.",
-                "Gain Leadership 1.",
-                "Gain Tactics 1."
+                "Choose one skill gain from: Leadership, Tactics."
               ],
               "success": [],
               "failure": [],
@@ -11020,19 +10522,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Leadership, Tactics."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Leadership 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Tactics 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Leadership, Tactics. Gain Leadership 1. Gain Tactics 1.",
+            "rulesText": "Choose one skill gain from: Leadership, Tactics.",
             "tags": [
               "training"
             ]
@@ -11821,11 +11313,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Computers, Comms, Vacc Suit, Zero-G.",
-                "Gain Computers 1.",
-                "Gain Comms 1.",
-                "Gain Vacc Suit 1.",
-                "Gain Zero-G 1."
+                "Choose one skill gain from: Computers, Comms, Vacc Suit, Zero-G."
               ],
               "success": [],
               "failure": [],
@@ -11838,29 +11326,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Computers, Comms, Vacc Suit, Zero-G."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Computers 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Comms 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Vacc Suit 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Zero-G 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Computers, Comms, Vacc Suit, Zero-G. Gain Computers 1. Gain Comms 1. Gain Vacc Suit 1. Gain Zero-G 1.",
+            "rulesText": "Choose one skill gain from: Computers, Comms, Vacc Suit, Zero-G.",
             "tags": [
               "training"
             ]
@@ -12416,11 +11884,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Survival, Pilot (any), Persuade.",
-                "Gain Survival 1.",
-                "Gain Pilot (any) 1.",
-                "Gain Persuade 1.",
-                "Gain Streetwise 1."
+                "Choose one skill gain from: Survival, Pilot (any), Persuade, Streetwise."
               ],
               "success": [],
               "failure": [],
@@ -12432,29 +11896,10 @@
               {
                 "type": "skill",
                 "operation": "add",
-                "detail": "Choose one skill gain from: Survival, Pilot (any), Persuade."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Survival 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Pilot (any) 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Persuade 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Streetwise 1."
+                "detail": "Choose one skill gain from: Survival, Pilot (any), Persuade, Streetwise."
               }
             ],
-            "rulesText": "Choose one skill gain from: Survival, Pilot (any), Persuade. Gain Survival 1. Gain Pilot (any) 1. Gain Persuade 1. Gain Streetwise 1.",
+            "rulesText": "Choose one skill gain from: Survival, Pilot (any), Persuade, Streetwise.",
             "tags": [
               "training",
               "survival"
@@ -12752,11 +12197,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Carouse, Deception, Investigate, Recon.",
-                "Gain Carouse 1.",
-                "Gain Deception 1.",
-                "Gain Investigate 1.",
-                "Gain Recon 1."
+                "Choose one skill gain from: Carouse, Deception, Investigate, Recon."
               ],
               "success": [],
               "failure": [],
@@ -12769,29 +12210,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Carouse, Deception, Investigate, Recon."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Carouse 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Deception 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Investigate 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Recon 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Carouse, Deception, Investigate, Recon. Gain Carouse 1. Gain Deception 1. Gain Investigate 1. Gain Recon 1.",
+            "rulesText": "Choose one skill gain from: Carouse, Deception, Investigate, Recon.",
             "tags": [
               "opposition",
               "training"
@@ -13526,11 +12947,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Deception, Recon, Streetwise, Survival.",
-                "Gain Deception 1.",
-                "Gain Recon 1.",
-                "Gain Streetwise 1.",
-                "Gain Survival 1."
+                "Choose one skill gain from: Deception, Recon, Streetwise, Survival."
               ],
               "success": [],
               "failure": [],
@@ -13543,29 +12960,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Deception, Recon, Streetwise, Survival."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Deception 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Recon 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Streetwise 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Survival 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Deception, Recon, Streetwise, Survival. Gain Deception 1. Gain Recon 1. Gain Streetwise 1. Gain Survival 1.",
+            "rulesText": "Choose one skill gain from: Deception, Recon, Streetwise, Survival.",
             "tags": [
               "training",
               "survival"
@@ -15246,11 +14643,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Broker, Carouse, Gambler, Streetwise.",
-                "Gain Broker 1.",
-                "Gain Carouse 1.",
-                "Gain Gambler 1.",
-                "Gain Streetwise 1."
+                "Choose one skill gain from: Broker, Carouse, Gambler, Streetwise."
               ],
               "success": [],
               "failure": [],
@@ -15263,29 +14656,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Broker, Carouse, Gambler, Streetwise."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Broker 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Carouse 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Gambler 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Streetwise 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Broker, Carouse, Gambler, Streetwise. Gain Broker 1. Gain Carouse 1. Gain Gambler 1. Gain Streetwise 1.",
+            "rulesText": "Choose one skill gain from: Broker, Carouse, Gambler, Streetwise.",
             "tags": [
               "training"
             ]
@@ -15915,9 +15288,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Admin, Medic.",
-                "Gain Admin 1.",
-                "Gain Medic 1."
+                "Choose one skill gain from: Admin, Medic."
               ],
               "success": [],
               "failure": [],
@@ -15930,19 +15301,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Admin, Medic."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Admin 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Medic 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Admin, Medic. Gain Admin 1. Gain Medic 1.",
+            "rulesText": "Choose one skill gain from: Admin, Medic.",
             "tags": [
               "training"
             ]
@@ -16162,11 +15523,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Advocate, Broker, Computers, Mechanic.",
-                "Gain Advocate 1.",
-                "Gain Broker 1.",
-                "Gain Computers 1.",
-                "Gain Mechanic 1."
+                "Choose one skill gain from: Advocate, Broker, Computers, Mechanic."
               ],
               "success": [],
               "failure": [],
@@ -16179,29 +15536,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Advocate, Broker, Computers, Mechanic."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Advocate 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Broker 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Computers 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Mechanic 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Advocate, Broker, Computers, Mechanic. Gain Advocate 1. Gain Broker 1. Gain Computers 1. Gain Mechanic 1.",
+            "rulesText": "Choose one skill gain from: Advocate, Broker, Computers, Mechanic.",
             "tags": [
               "training"
             ]
@@ -16795,11 +16132,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Battle Dress, Gunner, Heavy Weapons (any), Remote Operations.",
-                "Gain Battle Dress 1.",
-                "Gain Gunner 1.",
-                "Gain Heavy Weapons (any) 1.",
-                "Gain Remote Operations 1."
+                "Choose one skill gain from: Battle Dress, Gunner, Heavy Weapons (any), Remote Operations."
               ],
               "success": [],
               "failure": [],
@@ -16812,28 +16145,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Battle Dress, Gunner, Heavy Weapons (any), Remote Operations."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Battle Dress 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Gunner 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Heavy Weapons (any) 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Remote Operations 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Battle Dress, Gunner, Heavy Weapons (any), Remote Operations. Gain Battle Dress 1. Gain Gunner 1. Gain Heavy Weapons (any) 1. Gain Remote Operations 1.",
+            "rulesText": "Choose one skill gain from: Battle Dress, Gunner, Heavy Weapons (any), Remote Operations.",
             "tags": []
           },
           {
@@ -18552,11 +17866,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Athletics, Gun Combat, Melee, Tactics.",
-                "Gain Athletics 1.",
-                "Gain Gun Combat 1.",
-                "Gain Melee 1.",
-                "Gain Tactics 1."
+                "Choose one skill gain from: Athletics, Gun Combat, Melee, Tactics."
               ],
               "success": [],
               "failure": [],
@@ -18569,29 +17879,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Athletics, Gun Combat, Melee, Tactics."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Athletics 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Gun Combat 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Melee 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Tactics 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Athletics, Gun Combat, Melee, Tactics. Gain Athletics 1. Gain Gun Combat 1. Gain Melee 1. Gain Tactics 1.",
+            "rulesText": "Choose one skill gain from: Athletics, Gun Combat, Melee, Tactics.",
             "tags": [
               "injury",
               "training"
@@ -18927,12 +18217,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Comms, Gun Combat, Leadership, Melee, Tactics.",
-                "Gain Comms 1.",
-                "Gain Gun Combat 1.",
-                "Gain Leadership 1.",
-                "Gain Melee 1.",
-                "Gain Tactics 1."
+                "Choose one skill gain from: Comms, Gun Combat, Leadership, Melee, Tactics."
               ],
               "success": [],
               "failure": [],
@@ -18945,34 +18230,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Comms, Gun Combat, Leadership, Melee, Tactics."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Comms 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Gun Combat 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Leadership 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Melee 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Tactics 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Comms, Gun Combat, Leadership, Melee, Tactics. Gain Comms 1. Gain Gun Combat 1. Gain Leadership 1. Gain Melee 1. Gain Tactics 1.",
+            "rulesText": "Choose one skill gain from: Comms, Gun Combat, Leadership, Melee, Tactics.",
             "tags": [
               "training"
             ]
@@ -20392,10 +19652,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Sensors, Engineer (any), Pilot (any).",
-                "Gain Sensors 1.",
-                "Gain Engineer (any) 1.",
-                "Gain Pilot (any) 1."
+                "Choose one skill gain from: Sensors, Engineer (any), Pilot (any)."
               ],
               "success": [],
               "failure": [],
@@ -20408,22 +19665,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Sensors, Engineer (any), Pilot (any)."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Sensors 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Engineer (any) 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Pilot (any) 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Sensors, Engineer (any), Pilot (any). Gain Sensors 1. Gain Engineer (any) 1. Gain Pilot (any) 1.",
+            "rulesText": "Choose one skill gain from: Sensors, Engineer (any), Pilot (any).",
             "tags": [
               "training"
             ]
@@ -22181,8 +21425,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Carouse, Language.",
-                "Gain Carouse 1."
+                "Choose one skill gain from: Carouse, Language."
               ],
               "success": [],
               "failure": [],
@@ -22195,14 +21438,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Carouse, Language."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Carouse 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Carouse, Language. Gain Carouse 1.",
+            "rulesText": "Choose one skill gain from: Carouse, Language.",
             "tags": []
           },
           {
@@ -22241,11 +21479,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Admin, Advocate, Investigate, Deception.",
-                "Gain Admin 1.",
-                "Gain Advocate 1.",
-                "Gain Investigate 1.",
-                "Gain Deception 1."
+                "Choose one skill gain from: Admin, Advocate, Investigate, Deception."
               ],
               "success": [],
               "failure": [],
@@ -22258,29 +21492,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Admin, Advocate, Investigate, Deception."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Admin 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Advocate 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Investigate 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Deception 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Admin, Advocate, Investigate, Deception. Gain Admin 1. Gain Advocate 1. Gain Investigate 1. Gain Deception 1.",
+            "rulesText": "Choose one skill gain from: Admin, Advocate, Investigate, Deception.",
             "tags": [
               "training"
             ]
@@ -24335,9 +23549,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Persuade, Deception.",
-                "Gain Persuade 1.",
-                "Gain Deception 1."
+                "Choose one skill gain from: Persuade, Deception."
               ],
               "success": [],
               "failure": [],
@@ -24350,19 +23562,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Persuade, Deception."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Persuade 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Deception 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Persuade, Deception. Gain Persuade 1. Gain Deception 1.",
+            "rulesText": "Choose one skill gain from: Persuade, Deception.",
             "tags": [
               "training"
             ]
@@ -25100,11 +24302,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Carouse, Diplomat, Art, Streetwise.",
-                "Gain Carouse 1.",
-                "Gain Diplomat 1.",
-                "Gain Art 1.",
-                "Gain Streetwise 1."
+                "Choose one skill gain from: Carouse, Diplomat, Art, Streetwise."
               ],
               "success": [],
               "failure": [],
@@ -25117,29 +24315,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Carouse, Diplomat, Art, Streetwise."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Carouse 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Diplomat 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Art 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Streetwise 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Carouse, Diplomat, Art, Streetwise. Gain Carouse 1. Gain Diplomat 1. Gain Art 1. Gain Streetwise 1.",
+            "rulesText": "Choose one skill gain from: Carouse, Diplomat, Art, Streetwise.",
             "tags": [
               "training"
             ]
@@ -28589,9 +27767,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Admin, Mechanic.",
-                "Gain Admin 1.",
-                "Gain Mechanic 1."
+                "Choose one skill gain from: Admin, Mechanic."
               ],
               "success": [],
               "failure": [],
@@ -28604,19 +27780,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Admin, Mechanic."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Admin 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Mechanic 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Admin, Mechanic. Gain Admin 1. Gain Mechanic 1.",
+            "rulesText": "Choose one skill gain from: Admin, Mechanic.",
             "tags": [
               "training"
             ]
@@ -30126,9 +29292,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Recon, Steward.",
-                "Gain Recon 1.",
-                "Gain Steward 1."
+                "Choose one skill gain from: Recon, Steward."
               ],
               "success": [],
               "failure": [],
@@ -30141,19 +29305,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Recon, Steward."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Recon 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Steward 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Recon, Steward. Gain Recon 1. Gain Steward 1.",
+            "rulesText": "Choose one skill gain from: Recon, Steward.",
             "tags": [
               "relationship"
             ]
@@ -33774,11 +32928,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Broker, Carouse, Gambler, Streetwise.",
-                "Gain Broker 1.",
-                "Gain Carouse 1.",
-                "Gain Gambler 1.",
-                "Gain Streetwise 1."
+                "Choose one skill gain from: Broker, Carouse, Gambler, Streetwise."
               ],
               "success": [],
               "failure": [],
@@ -33791,29 +32941,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Broker, Carouse, Gambler, Streetwise."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Broker 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Carouse 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Gambler 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Streetwise 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Broker, Carouse, Gambler, Streetwise. Gain Broker 1. Gain Carouse 1. Gain Gambler 1. Gain Streetwise 1.",
+            "rulesText": "Choose one skill gain from: Broker, Carouse, Gambler, Streetwise.",
             "tags": [
               "training"
             ]
@@ -35381,9 +34511,7 @@
                 {
                   "roll": 3,
                   "effects": [
-                    "Choose one skill gain from: Astrogation, Pilot (space craft), Mechanic.",
-                    "Gain Astrogation 1.",
-                    "Gain Pilot (space craft) 1."
+                    "Choose one skill gain from: Astrogation, Pilot (space craft), Mechanic."
                   ]
                 },
                 {
@@ -35417,15 +34545,6 @@
                 "detail": "Choose one skill gain from: Astrogation, Pilot (space craft), Mechanic."
               },
               {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Astrogation 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Pilot (space craft) 1."
-              },
-              {
                 "type": "relationship",
                 "operation": "add",
                 "target": "enemy",
@@ -35437,7 +34556,7 @@
                 "detail": "Gain a Secret."
               }
             ],
-            "rulesText": "1: Take the Psion career next term without a Qualification roll. 2: No automatic state change. 3: Choose one skill gain from: Astrogation, Pilot (space craft), Mechanic. Gain Astrogation 1. Gain Pilot (space craft) 1. 1: No automatic state change. 4: Gain 1d3 Enemies. Gain a Secret. 6: Gain a Secret.",
+            "rulesText": "1: Take the Psion career next term without a Qualification roll. 2: No automatic state change. 3: Choose one skill gain from: Astrogation, Pilot (space craft), Mechanic. 1: No automatic state change. 4: Gain 1d3 Enemies. Gain a Secret. 6: Gain a Secret.",
             "tags": [
               "relationship",
               "training",
@@ -35583,7 +34702,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Carouse, Explosives, Language, Trade."
+                "Choose one skill gain from: Art (acting, instrument or writing), Carouse, Explosives, Language, Trade."
               ],
               "success": [],
               "failure": [],
@@ -35595,10 +34714,10 @@
               {
                 "type": "skill",
                 "operation": "add",
-                "detail": "Choose one skill gain from: Carouse, Explosives, Language, Trade."
+                "detail": "Choose one skill gain from: Art (acting, instrument or writing), Carouse, Explosives, Language, Trade."
               }
             ],
-            "rulesText": "Choose one skill gain from: Carouse, Explosives, Language, Trade.",
+            "rulesText": "Choose one skill gain from: Art (acting, instrument or writing), Carouse, Explosives, Language, Trade.",
             "tags": [
               "training"
             ]
@@ -37076,7 +36195,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Gain one level in Comms."
+                "Choose one skill to increase by one level from: Comms, Pilot (spacecraft or small craft)."
               ],
               "success": [],
               "failure": [],
@@ -37088,10 +36207,10 @@
               {
                 "type": "skill",
                 "operation": "add",
-                "detail": "Gain one level in Comms."
+                "detail": "Choose one skill to increase by one level from: Comms, Pilot (spacecraft or small craft)."
               }
             ],
-            "rulesText": "Gain one level in Comms.",
+            "rulesText": "Choose one skill to increase by one level from: Comms, Pilot (spacecraft or small craft).",
             "tags": [
               "training"
             ]
@@ -37799,10 +36918,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Computers, Investigate.",
-                "Gain Medic 1.",
-                "Gain Computers 1.",
-                "Gain Investigate 1.",
+                "Choose one skill gain from: Medic, Computers, Investigate.",
                 "Gain a Patron."
               ],
               "success": [],
@@ -37815,22 +36931,7 @@
               {
                 "type": "skill",
                 "operation": "add",
-                "detail": "Choose one skill gain from: Computers, Investigate."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Medic 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Computers 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Investigate 1."
+                "detail": "Choose one skill gain from: Medic, Computers, Investigate."
               },
               {
                 "type": "relationship",
@@ -37839,7 +36940,7 @@
                 "detail": "Gain a Patron."
               }
             ],
-            "rulesText": "Choose one skill gain from: Computers, Investigate. Gain Medic 1. Gain Computers 1. Gain Investigate 1. Gain a Patron.",
+            "rulesText": "Choose one skill gain from: Medic, Computers, Investigate. Gain a Patron.",
             "tags": [
               "relationship",
               "training",
@@ -41616,10 +40717,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Drive (any), Flyer (any), Seafarer (any), Navigation.",
-                "Gain Drive (any) 1.",
-                "Gain Flyer (any) 1.",
-                "Gain Seafarer (any) 1."
+                "Choose one skill gain from: Drive (any), Flyer (any), Seafarer (any), Navigation."
               ],
               "success": [],
               "failure": [],
@@ -41632,21 +40730,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Drive (any), Flyer (any), Seafarer (any), Navigation."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Drive (any) 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Flyer (any) 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Seafarer (any) 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Drive (any), Flyer (any), Seafarer (any), Navigation. Gain Drive (any) 1. Gain Flyer (any) 1. Gain Seafarer (any) 1.",
+            "rulesText": "Choose one skill gain from: Drive (any), Flyer (any), Seafarer (any), Navigation.",
             "tags": [
               "training"
             ]
@@ -42234,11 +41320,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Gun Combat (any), Heavy Weapons (any), Tactics (military), Recon.",
-                "Gain Gun Combat (any) 1.",
-                "Gain Heavy Weapons (any) 1.",
-                "Gain Tactics (military) 1.",
-                "Gain Recon 1."
+                "Choose one skill gain from: Gun Combat (any), Heavy Weapons (any), Tactics (military), Recon."
               ],
               "success": [],
               "failure": [],
@@ -42251,26 +41333,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Gun Combat (any), Heavy Weapons (any), Tactics (military), Recon."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Gun Combat (any) 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Heavy Weapons (any) 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Tactics (military) 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Recon 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Gun Combat (any), Heavy Weapons (any), Tactics (military), Recon. Gain Gun Combat (any) 1. Gain Heavy Weapons (any) 1. Gain Tactics (military) 1. Gain Recon 1.",
+            "rulesText": "Choose one skill gain from: Gun Combat (any), Heavy Weapons (any), Tactics (military), Recon.",
             "tags": [
               "training"
             ]
@@ -43120,11 +42185,7 @@
             ],
             "effects": {
               "always": [
-                "Choose one skill gain from: Broker, Pilot (any), Zero-G, Vacc Suit.",
-                "Gain Broker 1.",
-                "Gain Pilot (any) 1.",
-                "Gain Zero-G 1.",
-                "Gain Vacc Suit 1."
+                "Choose one skill gain from: Broker, Pilot (any), Zero-G, Vacc Suit."
               ],
               "success": [],
               "failure": [],
@@ -43141,32 +42202,13 @@
                 "detail": "Choose one skill gain from: Broker, Pilot (any), Zero-G, Vacc Suit."
               },
               {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Broker 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Pilot (any) 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Zero-G 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Vacc Suit 1."
-              },
-              {
                 "type": "relationship",
                 "operation": "add",
                 "target": "contact",
                 "detail": "Gain a Contact."
               }
             ],
-            "rulesText": "If you accept, Gain a Contact. Either way, Choose one skill gain from: Broker, Pilot (any), Zero-G, Vacc Suit. Gain Broker 1. Gain Pilot (any) 1. Gain Zero-G 1. Gain Vacc Suit 1.",
+            "rulesText": "If you accept, Gain a Contact. Either way, Choose one skill gain from: Broker, Pilot (any), Zero-G, Vacc Suit.",
             "tags": [
               "relationship",
               "training"
@@ -51636,10 +50678,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Gun Combat, Stealth, Streetwise.",
-                "Gain Gun Combat 1.",
-                "Gain Stealth 1.",
-                "Gain Streetwise 1."
+                "Choose one skill gain from: Gun Combat, Stealth, Streetwise."
               ],
               "success": [],
               "failure": [],
@@ -51652,24 +50691,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Gun Combat, Stealth, Streetwise."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Gun Combat 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Stealth 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Streetwise 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Gun Combat, Stealth, Streetwise. Gain Gun Combat 1. Gain Stealth 1. Gain Streetwise 1.",
+            "rulesText": "Choose one skill gain from: Gun Combat, Stealth, Streetwise.",
             "tags": [
               "training"
             ]
@@ -53631,10 +52655,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Carouse, Streetwise, Mechanic.",
-                "Gain Carouse 1.",
-                "Gain Streetwise 1.",
-                "Gain Mechanic 1."
+                "Choose one skill gain from: Carouse, Streetwise, Mechanic."
               ],
               "success": [],
               "failure": [],
@@ -53647,24 +52668,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Carouse, Streetwise, Mechanic."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Carouse 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Streetwise 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Mechanic 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Carouse, Streetwise, Mechanic. Gain Carouse 1. Gain Streetwise 1. Gain Mechanic 1.",
+            "rulesText": "Choose one skill gain from: Carouse, Streetwise, Mechanic.",
             "tags": [
               "relationship",
               "training"
@@ -54050,10 +53056,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Carouse, Gambler, Melee (brawling).",
-                "Gain Carouse 1.",
-                "Gain Gambler 1.",
-                "Gain Melee (brawling) 1."
+                "Choose one skill gain from: Carouse, Gambler, Melee (brawling)."
               ],
               "success": [],
               "failure": [],
@@ -54066,23 +53069,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Carouse, Gambler, Melee (brawling)."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Carouse 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Gambler 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Melee (brawling) 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Carouse, Gambler, Melee (brawling). Gain Carouse 1. Gain Gambler 1. Gain Melee (brawling) 1.",
+            "rulesText": "Choose one skill gain from: Carouse, Gambler, Melee (brawling).",
             "tags": [
               "relationship"
             ]
@@ -54169,22 +53158,14 @@
             "effects": {
               "always": [],
               "success": [
-                "Choose one skill gain from: Gun Combat (any), Heavy Weapons, Explosives, Recon.",
-                "Gain Gun Combat (any) 1.",
-                "Gain Heavy Weapons 1.",
-                "Gain Explosives 1.",
-                "Gain Recon 1."
+                "Choose one skill gain from: Gun Combat (any), Heavy Weapons, Explosives, Recon."
               ],
               "failure": [
                 "Resolve an Injury table result."
               ],
               "accepted": [
                 "Resolve an Injury table result.",
-                "Choose one skill gain from: Gun Combat (any), Heavy Weapons, Explosives, Recon.",
-                "Gain Gun Combat (any) 1.",
-                "Gain Heavy Weapons 1.",
-                "Gain Explosives 1.",
-                "Gain Recon 1."
+                "Choose one skill gain from: Gun Combat (any), Heavy Weapons, Explosives, Recon."
               ],
               "refused": [],
               "outcomes": []
@@ -54196,31 +53177,12 @@
                 "detail": "Choose one skill gain from: Gun Combat (any), Heavy Weapons, Explosives, Recon."
               },
               {
-                "type": "note",
-                "detail": "Gain Gun Combat (any) 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Heavy Weapons 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Explosives 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Recon 1."
-              },
-              {
                 "type": "injury",
                 "operation": "roll",
                 "detail": "Resolve an Injury table result."
               }
             ],
-            "rulesText": "Roll Pilot 8+. Roll Streetwise 8+. If you accept, Resolve an Injury table result. Choose one skill gain from: Gun Combat (any), Heavy Weapons, Explosives, Recon. Gain Gun Combat (any) 1. Gain Heavy Weapons 1. Gain Explosives 1. Gain Recon 1. On failed check: Resolve an Injury table result. On successful check: Choose one skill gain from: Gun Combat (any), Heavy Weapons, Explosives, Recon. Gain Gun Combat (any) 1. Gain Heavy Weapons 1. Gain Explosives 1. Gain Recon 1.",
+            "rulesText": "Roll Pilot 8+. Roll Streetwise 8+. If you accept, Resolve an Injury table result. Choose one skill gain from: Gun Combat (any), Heavy Weapons, Explosives, Recon. On failed check: Resolve an Injury table result. On successful check: Choose one skill gain from: Gun Combat (any), Heavy Weapons, Explosives, Recon.",
             "tags": [
               "injury",
               "training"
@@ -55865,10 +54827,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Survival, Animals, Zero-G.",
-                "Gain Survival 1.",
-                "Gain Animals 1.",
-                "Gain Zero-G 1."
+                "Choose one skill gain from: Survival, Animals, Zero-G."
               ],
               "success": [],
               "failure": [],
@@ -55881,24 +54840,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Survival, Animals, Zero-G."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Survival 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Animals 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Zero-G 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Survival, Animals, Zero-G. Gain Survival 1. Gain Animals 1. Gain Zero-G 1.",
+            "rulesText": "Choose one skill gain from: Survival, Animals, Zero-G.",
             "tags": [
               "relationship",
               "survival"
@@ -56003,10 +54947,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Drive (any), Streetwise, Trade (any).",
-                "Gain Drive (any) 1.",
-                "Gain Streetwise 1.",
-                "Gain Trade (any) 1."
+                "Choose one skill gain from: Drive (any), Streetwise, Trade (any)."
               ],
               "success": [],
               "failure": [],
@@ -56019,22 +54960,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Drive (any), Streetwise, Trade (any)."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Drive (any) 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Streetwise 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Trade (any) 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Drive (any), Streetwise, Trade (any). Gain Drive (any) 1. Gain Streetwise 1. Gain Trade (any) 1.",
+            "rulesText": "Choose one skill gain from: Drive (any), Streetwise, Trade (any).",
             "tags": [
               "relationship",
               "training"
@@ -56482,10 +55410,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Carouse, Gambler, Steward.",
-                "Gain Carouse 1.",
-                "Gain Gambler 1.",
-                "Gain Steward 1."
+                "Choose one skill gain from: Carouse, Gambler, Steward."
               ],
               "success": [],
               "failure": [],
@@ -56498,24 +55423,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Carouse, Gambler, Steward."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Carouse 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Gambler 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Steward 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Carouse, Gambler, Steward. Gain Carouse 1. Gain Gambler 1. Gain Steward 1.",
+            "rulesText": "Choose one skill gain from: Carouse, Gambler, Steward.",
             "tags": [
               "finance"
             ]
@@ -57816,11 +56726,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Mechanic, Vacc Suit, Zero-G, Pilot (any).",
-                "Gain Mechanic 1.",
-                "Gain Vacc Suit 1.",
-                "Gain Zero-G 1.",
-                "Gain Pilot (any) 1."
+                "Choose one skill gain from: Mechanic, Vacc Suit, Zero-G, Pilot (any)."
               ],
               "success": [],
               "failure": [],
@@ -57833,28 +56739,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Mechanic, Vacc Suit, Zero-G, Pilot (any)."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Mechanic 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Vacc Suit 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Zero-G 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Pilot (any) 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Mechanic, Vacc Suit, Zero-G, Pilot (any). Gain Mechanic 1. Gain Vacc Suit 1. Gain Zero-G 1. Gain Pilot (any) 1.",
+            "rulesText": "Choose one skill gain from: Mechanic, Vacc Suit, Zero-G, Pilot (any).",
             "tags": [
               "training"
             ]
@@ -59521,10 +58408,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Survival, Animals (any), Medic.",
-                "Gain Survival 1.",
-                "Gain Animals (any) 1.",
-                "Gain Medic 1."
+                "Choose one skill gain from: Survival, Animals (any), Medic."
               ],
               "success": [],
               "failure": [],
@@ -59537,23 +58421,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Survival, Animals (any), Medic."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Survival 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Animals (any) 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Medic 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Survival, Animals (any), Medic. Gain Survival 1. Gain Animals (any) 1. Gain Medic 1.",
+            "rulesText": "Choose one skill gain from: Survival, Animals (any), Medic.",
             "tags": [
               "relationship",
               "training",
@@ -60217,11 +59087,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Mechanic, Engineer (any), Computers, Comms.",
-                "Gain Mechanic 1.",
-                "Gain Engineer (any) 1.",
-                "Gain Computers 1.",
-                "Gain Comms 1."
+                "Choose one skill gain from: Mechanic, Engineer (any), Computers, Comms."
               ],
               "success": [],
               "failure": [],
@@ -60234,28 +59100,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Mechanic, Engineer (any), Computers, Comms."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Mechanic 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Engineer (any) 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Computers 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Comms 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Mechanic, Engineer (any), Computers, Comms. Gain Mechanic 1. Gain Engineer (any) 1. Gain Computers 1. Gain Comms 1.",
+            "rulesText": "Choose one skill gain from: Mechanic, Engineer (any), Computers, Comms.",
             "tags": [
               "training"
             ]
@@ -60328,11 +59175,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Pilot (any), Vacc Suit, Astrogation, Engineer (any).",
-                "Gain Pilot (any) 1.",
-                "Gain Vacc Suit 1.",
-                "Gain Astrogation 1.",
-                "Gain Engineer (any) 1."
+                "Choose one skill gain from: Pilot (any), Vacc Suit, Astrogation, Engineer (any)."
               ],
               "success": [],
               "failure": [],
@@ -60345,27 +59188,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Pilot (any), Vacc Suit, Astrogation, Engineer (any)."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Pilot (any) 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Vacc Suit 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Astrogation 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Engineer (any) 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Pilot (any), Vacc Suit, Astrogation, Engineer (any). Gain Pilot (any) 1. Gain Vacc Suit 1. Gain Astrogation 1. Gain Engineer (any) 1.",
+            "rulesText": "Choose one skill gain from: Pilot (any), Vacc Suit, Astrogation, Engineer (any).",
             "tags": [
               "training"
             ]
@@ -62060,9 +60885,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Survival, Animals (any).",
-                "Gain Survival 1.",
-                "Gain Animals (any) 1."
+                "Choose one skill gain from: Survival, Animals (any)."
               ],
               "success": [],
               "failure": [],
@@ -62075,18 +60898,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Survival, Animals (any)."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Survival 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Animals (any) 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Survival, Animals (any). Gain Survival 1. Gain Animals (any) 1.",
+            "rulesText": "Choose one skill gain from: Survival, Animals (any).",
             "tags": [
               "survival"
             ]
@@ -62207,10 +61021,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Streetwise, Broker, Persuade.",
-                "Gain Streetwise 1.",
-                "Gain Broker 1.",
-                "Gain Persuade 1."
+                "Choose one skill gain from: Streetwise, Broker, Persuade."
               ],
               "success": [],
               "failure": [],
@@ -62223,24 +61034,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Streetwise, Broker, Persuade."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Streetwise 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Broker 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Persuade 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Streetwise, Broker, Persuade. Gain Streetwise 1. Gain Broker 1. Gain Persuade 1.",
+            "rulesText": "Choose one skill gain from: Streetwise, Broker, Persuade.",
             "tags": [
               "relationship",
               "training"
@@ -62607,11 +61403,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Recon, Investigate, Comms, Gun Combat (any).",
-                "Gain Recon 1.",
-                "Gain Investigate 1.",
-                "Gain Comms 1.",
-                "Gain Gun Combat (any) 1."
+                "Choose one skill gain from: Recon, Investigate, Comms, Gun Combat (any)."
               ],
               "success": [],
               "failure": [],
@@ -62624,28 +61416,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Recon, Investigate, Comms, Gun Combat (any)."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Recon 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Investigate 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Comms 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Gun Combat (any) 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Recon, Investigate, Comms, Gun Combat (any). Gain Recon 1. Gain Investigate 1. Gain Comms 1. Gain Gun Combat (any) 1.",
+            "rulesText": "Choose one skill gain from: Recon, Investigate, Comms, Gun Combat (any).",
             "tags": [
               "training"
             ]
@@ -62953,11 +61726,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Mechanic, Steward, Comms, Vacc Suit.",
-                "Gain Mechanic 1.",
-                "Gain Steward 1.",
-                "Gain Comms 1.",
-                "Gain Vacc Suit 1."
+                "Choose one skill gain from: Mechanic, Steward, Comms, Vacc Suit."
               ],
               "success": [],
               "failure": [],
@@ -62970,29 +61739,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Mechanic, Steward, Comms, Vacc Suit."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Mechanic 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Steward 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Comms 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Vacc Suit 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Mechanic, Steward, Comms, Vacc Suit. Gain Mechanic 1. Gain Steward 1. Gain Comms 1. Gain Vacc Suit 1.",
+            "rulesText": "Choose one skill gain from: Mechanic, Steward, Comms, Vacc Suit.",
             "tags": []
           },
           {
@@ -63007,10 +61756,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Broker, Mechanic, Stealth.",
-                "Gain Broker 1.",
-                "Gain Mechanic 1.",
-                "Gain Stealth 1."
+                "Choose one skill gain from: Broker, Mechanic, Stealth."
               ],
               "success": [],
               "failure": [],
@@ -63023,24 +61769,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Broker, Mechanic, Stealth."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Broker 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Mechanic 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Stealth 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Broker, Mechanic, Stealth. Gain Broker 1. Gain Mechanic 1. Gain Stealth 1.",
+            "rulesText": "Choose one skill gain from: Broker, Mechanic, Stealth.",
             "tags": [
               "relationship",
               "training"
@@ -64595,9 +63326,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Seafarer (sail), Steward.",
-                "Gain Seafarer (sail) 1.",
-                "Gain Steward 1."
+                "Choose one skill gain from: Seafarer (sail), Steward."
               ],
               "success": [],
               "failure": [],
@@ -64610,18 +63339,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Seafarer (sail), Steward."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Seafarer (sail) 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Steward 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Seafarer (sail), Steward. Gain Seafarer (sail) 1. Gain Steward 1.",
+            "rulesText": "Choose one skill gain from: Seafarer (sail), Steward.",
             "tags": [
               "relationship"
             ]
@@ -66823,11 +65543,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Admin, Advocate, Broker, Steward.",
-                "Gain Admin 1.",
-                "Gain Advocate 1.",
-                "Gain Broker 1.",
-                "Gain Steward 1."
+                "Choose one skill gain from: Admin, Advocate, Broker, Steward."
               ],
               "success": [],
               "failure": [],
@@ -66840,29 +65556,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Admin, Advocate, Broker, Steward."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Admin 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Advocate 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Broker 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Steward 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Admin, Advocate, Broker, Steward. Gain Admin 1. Gain Advocate 1. Gain Broker 1. Gain Steward 1.",
+            "rulesText": "Choose one skill gain from: Admin, Advocate, Broker, Steward.",
             "tags": [
               "training"
             ]
@@ -68558,10 +67254,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Astrogation, Computers, Pilot (spacecraft), Sensors.",
-                "Gain Astrogation 1.",
-                "Gain Computers 1.",
-                "Gain Pilot (spacecraft) 1."
+                "Choose one skill gain from: Astrogation, Computers, Pilot (spacecraft), Sensors."
               ],
               "success": [],
               "failure": [],
@@ -68574,23 +67267,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Astrogation, Computers, Pilot (spacecraft), Sensors."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Astrogation 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Computers 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Pilot (spacecraft) 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Astrogation, Computers, Pilot (spacecraft), Sensors. Gain Astrogation 1. Gain Computers 1. Gain Pilot (spacecraft) 1.",
+            "rulesText": "Choose one skill gain from: Astrogation, Computers, Pilot (spacecraft), Sensors.",
             "tags": [
               "training"
             ]
@@ -69089,10 +67768,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Gun Combat (any), Melee (any), Tactics (military).",
-                "Gain Gun Combat (any) 1.",
-                "Gain Melee (any) 1.",
-                "Gain Tactics (military) 1."
+                "Choose one skill gain from: Gun Combat (any), Melee (any), Tactics (military)."
               ],
               "success": [],
               "failure": [],
@@ -69105,21 +67781,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Gun Combat (any), Melee (any), Tactics (military)."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Gun Combat (any) 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Melee (any) 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Tactics (military) 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Gun Combat (any), Melee (any), Tactics (military). Gain Gun Combat (any) 1. Gain Melee (any) 1. Gain Tactics (military) 1.",
+            "rulesText": "Choose one skill gain from: Gun Combat (any), Melee (any), Tactics (military).",
             "tags": [
               "training"
             ]
@@ -79203,10 +77867,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Deception, Investigate, Stealth.",
-                "Gain Deception 1.",
-                "Gain Investigate 1.",
-                "Gain Stealth 1."
+                "Choose one skill gain from: Deception, Investigate, Stealth."
               ],
               "success": [],
               "failure": [],
@@ -79219,24 +77880,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Deception, Investigate, Stealth."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Deception 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Investigate 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Stealth 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Deception, Investigate, Stealth. Gain Deception 1. Gain Investigate 1. Gain Stealth 1.",
+            "rulesText": "Choose one skill gain from: Deception, Investigate, Stealth.",
             "tags": [
               "training",
               "advancement",
@@ -80614,11 +79260,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Stealth, Gun Combat (any), Recon, Streetwise.",
-                "Gain Stealth 1.",
-                "Gain Gun Combat (any) 1.",
-                "Gain Recon 1.",
-                "Gain Streetwise 1."
+                "Choose one skill gain from: Stealth, Gun Combat (any), Recon, Streetwise."
               ],
               "success": [],
               "failure": [],
@@ -80631,28 +79273,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Stealth, Gun Combat (any), Recon, Streetwise."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Stealth 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Gun Combat (any) 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Recon 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Streetwise 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Stealth, Gun Combat (any), Recon, Streetwise. Gain Stealth 1. Gain Gun Combat (any) 1. Gain Recon 1. Gain Streetwise 1.",
+            "rulesText": "Choose one skill gain from: Stealth, Gun Combat (any), Recon, Streetwise.",
             "tags": [
               "training"
             ]
@@ -81675,11 +80298,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Medic, Remote Operations, Vacc Suit, Recon.",
-                "Gain Medic 1.",
-                "Gain Remote Operations 1.",
-                "Gain Vacc Suit 1.",
-                "Gain Recon 1."
+                "Choose one skill gain from: Medic, Remote Operations, Vacc Suit, Recon."
               ],
               "success": [],
               "failure": [
@@ -81696,32 +80315,12 @@
                 "detail": "Choose one skill gain from: Medic, Remote Operations, Vacc Suit, Recon."
               },
               {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Medic 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Remote Operations 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Vacc Suit 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Recon 1."
-              },
-              {
                 "type": "injury",
                 "operation": "roll",
                 "detail": "Resolve an Injury table result."
               }
             ],
-            "rulesText": "On failed check: Resolve an Injury table result. Either way, Choose one skill gain from: Medic, Remote Operations, Vacc Suit, Recon. Gain Medic 1. Gain Remote Operations 1. Gain Vacc Suit 1. Gain Recon 1.",
+            "rulesText": "On failed check: Resolve an Injury table result. Either way, Choose one skill gain from: Medic, Remote Operations, Vacc Suit, Recon.",
             "tags": [
               "injury",
               "training",
@@ -82891,9 +81490,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Gun Combat (any), Melee (any).",
-                "Gain Gun Combat (any) 1.",
-                "Gain Melee (any) 1."
+                "Choose one skill gain from: Gun Combat (any), Melee (any)."
               ],
               "success": [],
               "failure": [],
@@ -82906,17 +81503,9 @@
                 "type": "skill",
                 "operation": "add",
                 "detail": "Choose one skill gain from: Gun Combat (any), Melee (any)."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Gun Combat (any) 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Melee (any) 1."
               }
             ],
-            "rulesText": "Choose one skill gain from: Gun Combat (any), Melee (any). Gain Gun Combat (any) 1. Gain Melee (any) 1.",
+            "rulesText": "Choose one skill gain from: Gun Combat (any), Melee (any).",
             "tags": [
               "opposition",
               "relationship",
@@ -86493,9 +85082,7 @@
             "choices": [],
             "effects": {
               "always": [
-                "Choose one skill gain from: Gun Combat (any).",
-                "Gain Gun Combat (any) 1.",
-                "Gain Melee (any) 1.",
+                "Choose one skill gain from: Gun Combat (any), Melee (any).",
                 "Gain an Enemy."
               ],
               "success": [],
@@ -86508,15 +85095,7 @@
               {
                 "type": "skill",
                 "operation": "add",
-                "detail": "Choose one skill gain from: Gun Combat (any)."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Gun Combat (any) 1."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Melee (any) 1."
+                "detail": "Choose one skill gain from: Gun Combat (any), Melee (any)."
               },
               {
                 "type": "relationship",
@@ -86525,7 +85104,7 @@
                 "detail": "Gain an Enemy."
               }
             ],
-            "rulesText": "Choose one skill gain from: Gun Combat (any). Gain Gun Combat (any) 1. Gain Melee (any) 1. Gain an Enemy.",
+            "rulesText": "Choose one skill gain from: Gun Combat (any), Melee (any). Gain an Enemy.",
             "tags": [
               "opposition",
               "training"
@@ -86999,9 +85578,7 @@
             "effects": {
               "always": [
                 "Make two Injury table rolls; apply the higher result.",
-                "Choose one skill gain from: Gun Combat (any).",
-                "Gain Gun Combat (any) 1.",
-                "Gain Stealth 1."
+                "Choose one skill gain from: Gun Combat (any), Stealth."
               ],
               "success": [],
               "failure": [],
@@ -87018,19 +85595,10 @@
               {
                 "type": "skill",
                 "operation": "add",
-                "detail": "Choose one skill gain from: Gun Combat (any)."
-              },
-              {
-                "type": "note",
-                "detail": "Gain Gun Combat (any) 1."
-              },
-              {
-                "type": "skill",
-                "operation": "add",
-                "detail": "Gain Stealth 1."
+                "detail": "Choose one skill gain from: Gun Combat (any), Stealth."
               }
             ],
-            "rulesText": "Make two Injury table rolls; apply the higher result. Choose one skill gain from: Gun Combat (any). Gain Gun Combat (any) 1. Gain Stealth 1.",
+            "rulesText": "Make two Injury table rolls; apply the higher result. Choose one skill gain from: Gun Combat (any), Stealth.",
             "tags": [
               "injury",
               "training"

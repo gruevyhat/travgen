@@ -85,11 +85,18 @@ export function generateStats({ method = 'normal', psi = '', seed = '' } = {}) {
 }
 
 export function formatUpp(values, psiValue = null) {
-  const core = STAT_NAMES.map((name) => values[name].toString(16)).join('');
+  const core = STAT_NAMES.map((name) => formatCharacteristicValue(values[name])).join('');
   if (psiValue === null || psiValue === undefined || psiValue === '') {
     return core;
   }
-  return `${core}~${psiValue.toString(16)}`;
+  return `${core}~${formatCharacteristicValue(psiValue)}`;
+}
+
+export function formatCharacteristicValue(value) {
+  const numeric = Number(value);
+  if (!Number.isFinite(numeric)) return String(value ?? '');
+  const whole = Math.trunc(numeric);
+  return whole > 9 ? whole.toString(16).toUpperCase() : String(whole);
 }
 
 export function parseUpp(upp) {

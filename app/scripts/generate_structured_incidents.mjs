@@ -59,17 +59,47 @@ function addEffect(effects, text) {
 
 function cleanSkillName(raw) {
   return sentenceCase(String(raw)
-    .replace(/\b(?:Roll|Throw|roll|throw|either|or|and)\b/gi, '')
+    .replace(/^(?:Roll|Throw|roll|throw|either|or|and)\s+/i, '')
     .replace(/\s*\(any\)/gi, ' (any)')
     .replace(/\s+/g, ' ')
     .trim());
 }
 
+function splitTopLevelList(text) {
+  const items = [];
+  let current = '';
+  let depth = 0;
+  const source = String(text);
+  for (let index = 0; index < source.length; index += 1) {
+    const char = source[index];
+    if (char === '(') depth += 1;
+    if (char === ')') depth = Math.max(0, depth - 1);
+    if (depth === 0 && char === ',') {
+      items.push(current.trim());
+      current = '';
+      continue;
+    }
+    const separator = depth === 0 ? source.slice(index).match(/^\s+(?:or|and)\s+/i) : null;
+    if (separator) {
+      items.push(current.trim());
+      current = '';
+      index += separator[0].length - 1;
+      continue;
+    }
+    current += char;
+  }
+  items.push(current.trim());
+  return items.filter(Boolean);
+}
+
 function splitSkillOptions(text) {
-  return uniq(String(text)
-    .split(/\s*,\s*|\s+or\s+|\s+and\s+/i)
-    .map((item) => cleanSkillName(item.replace(/\s+[01]\b/g, '').replace(/^one level in\s+/i, '')))
+  return uniq(splitTopLevelList(text)
+    .map((item) => cleanSkillName(item.replace(/\s+[01]\b.*$/i, '').replace(/^one level in\s+/i, '')))
     .filter((item) => new RegExp(`^(?:${SKILL_PATTERN})(?:\\s*\\([^)]*\\))?$`, 'i').test(item)));
+}
+
+function skillKey(skill) {
+  return cleanSkillName(skill).toLowerCase();
 }
 
 function checkContext(text, match, skill) {
@@ -146,6 +176,7 @@ function numericAmount(raw) {
 function extractMechanicalEffects(text, options = {}) {
   const t = normalize(text);
   const effects = [];
+  const choiceSkillKeys = new Set();
 
   if (/roll twice on (?:the )?Injury table[^.]*for (?:them|him|her)[^.]*lower result|Contacts?, Allies or family members[^.]*Injury table/i.test(t)) addEffect(effects, 'Make two Injury table rolls for an associated NPC; apply the lower result.');
   else if (/roll twice on (?:the )?Injury table[^.]*lower result/i.test(t)) addEffect(effects, 'Make two Injury table rolls; apply the lower result.');
@@ -158,9 +189,10 @@ function extractMechanicalEffects(text, options = {}) {
   if (/Naval Events? table/i.test(t)) addEffect(effects, 'Resolve a Naval Event.');
 
   const oneOf = t.match(/Gain one of ([^.]+?)(?:\.|, as well|, but|, and| or a Contact|$)/i)
-    ?? t.match(/Gain either ([^.]+?)(?:\.|, as well|, but|, and|$)/i);
+    ?? t.match(/Gain either(?: of)? ([^.]+?)(?:\.|, as well|, but|, and|$)/i);
   if (oneOf) {
     const options = splitSkillOptions(oneOf[1]);
+    for (const option of options) choiceSkillKeys.add(skillKey(option));
     if (options.length) addEffect(effects, `Choose one skill gain from: ${options.join(', ')}.`);
   }
 
@@ -177,7 +209,8 @@ function extractMechanicalEffects(text, options = {}) {
   const directSkill = new RegExp(`\\bGain\\s+((?:${SKILL_PATTERN})(?:\\s*\\([^)]*\\))?)\\s+([01])\\b`, 'gi');
   let skillMatch = directSkill.exec(t);
   while (skillMatch) {
-    addEffect(effects, `Gain ${cleanSkillName(skillMatch[1])} ${skillMatch[2]}.`);
+    const skill = cleanSkillName(skillMatch[1]);
+    if (!choiceSkillKeys.has(skillKey(skill))) addEffect(effects, `Gain ${skill} ${skillMatch[2]}.`);
     skillMatch = directSkill.exec(t);
   }
   for (const sentence of t.split(/\.\s*/)) {
@@ -185,7 +218,8 @@ function extractMechanicalEffects(text, options = {}) {
     const embeddedSkill = new RegExp(`\\b((?:${SKILL_PATTERN})(?:\\s*\\([^)]*\\))?)\\s+([01])\\b`, 'gi');
     let embeddedMatch = embeddedSkill.exec(sentence);
     while (embeddedMatch) {
-      addEffect(effects, `Gain ${cleanSkillName(embeddedMatch[1])} ${embeddedMatch[2]}.`);
+      const skill = cleanSkillName(embeddedMatch[1]);
+      if (!choiceSkillKeys.has(skillKey(skill))) addEffect(effects, `Gain ${skill} ${embeddedMatch[2]}.`);
       embeddedMatch = embeddedSkill.exec(sentence);
     }
   }

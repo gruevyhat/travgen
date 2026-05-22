@@ -392,9 +392,6 @@ function App() {
                 </a>
               ))}
             </nav>
-            <footer className={styles.sidebarFooter}>
-              <span>v{__APP_VERSION__}</span>
-            </footer>
           </aside>
         </>
       )}
@@ -488,6 +485,10 @@ function App() {
           {message ? <p className={styles.message}>{message}</p> : null}
         </section>
       )}
+      <footer className={styles.appFooter}>
+        <p>Traveller is a registered trademark of Far Future Enterprises. This app is an unofficial fan tool for entertainment purposes only and is not affiliated with or endorsed by Far Future Enterprises.</p>
+        <p>v{__APP_VERSION__}</p>
+      </footer>
     </main>
   );
 }

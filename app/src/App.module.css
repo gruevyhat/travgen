@@ -1,6 +1,6 @@
 .shell {
   min-height: 100vh;
-  padding: 22px clamp(16px, 3vw, 42px) 42px;
+  padding: 22px clamp(16px, 3vw, 42px) 0;
   background:
     radial-gradient(circle at 16% 12%, rgba(196, 126, 54, 0.22), transparent 28%),
     radial-gradient(circle at 82% 6%, rgba(102, 147, 151, 0.16), transparent 25%),
@@ -1309,16 +1309,6 @@
   border-color: rgba(219, 205, 161, 0.4);
 }
 
-.sidebarFooter {
-  margin-top: auto;
-  padding: 10px 16px;
-  border-top: 1px solid rgba(219, 205, 161, 0.12);
-  color: rgba(169, 194, 188, 0.45);
-  font-size: 0.68rem;
-  letter-spacing: 0.06em;
-  text-align: right;
-}
-
 .generatorNav {
   display: flex;
   flex-direction: column;
@@ -2052,4 +2042,21 @@
   .healthApplyBtn {
     min-height: 38px;
   }
+}
+
+.appFooter {
+  margin-top: 56px;
+  padding: 18px clamp(16px, 3vw, 42px);
+  border-top: 1px solid rgba(219, 205, 161, 0.1);
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  color: rgba(169, 194, 188, 0.38);
+  font-size: 0.67rem;
+  line-height: 1.5;
+}
+
+.appFooter p {
+  margin: 0;
 }

@@ -1504,6 +1504,14 @@
   font-size: 0.82rem;
 }
 
+/* Ship schematic deckplan */
+.schematicBlock {
+  overflow: hidden;
+  background: rgba(5, 10, 10, 0.65);
+  border-top: 1px solid rgba(169, 194, 188, 0.1);
+  border-bottom: 1px solid rgba(169, 194, 188, 0.1);
+}
+
 /* Spacecraft panel */
 .spacecraftPanel {
   /* inherits from .sheetPanel */

@@ -18,6 +18,7 @@ import { generateWorld } from './generators/world.js';
 import { generateStandaloneSpaceship, STANDALONE_SHIP_TYPES } from './generators/spacecraft.js';
 import { generateAdventure } from './generators/adventure.js';
 import { CharacterBuilder } from './CharacterBuilder.jsx';
+import { ShipSchematic } from './ShipSchematic.jsx';
 
 const GENERATORS = ['Character', 'Build', 'Spaceship', 'World', 'Adventure'];
 
@@ -754,6 +755,9 @@ function SpaceshipOutput({ spaceship }) {
           <Metric label="Seed" value={spaceship.seed} mono />
         </div>
       </div>
+      <div className={styles.schematicBlock}>
+        <ShipSchematic ship={spaceship} />
+      </div>
       <div className={styles.sheetBody}>
         <div className={styles.sheetPanel}>
           <div className={styles.sectionHeader}>
@@ -1294,6 +1298,9 @@ function SpacecraftPanel({ spacecraft }) {
         <h3>{spacecraft.name} <span className={styles.shipType}>({spacecraft.type})</span></h3>
       </div>
       <p className={styles.compactLine}>{spacecraft.ownershipType} · {spacecraft.condition}</p>
+      <div className={styles.schematicBlock}>
+        <ShipSchematic ship={spacecraft} />
+      </div>
       <div className={styles.spacecraftGrid}>
         <dl className={styles.worldFactList}>
           <div><dt>Hull</dt><dd>{spacecraft.hull}T</dd></div>

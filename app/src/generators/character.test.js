@@ -6,10 +6,14 @@ import {
   buildCombatTable,
   careerCatalog,
   choiceBenefit,
+  applySkillOrStat,
+  detectEventChoiceType,
   formatCharacterText,
   generateCharacter,
   extractSkillOptions,
   gainSkill,
+  normalizeSpecialtySkills,
+  resolveAwardedSkill,
   getRawEventText,
   resolveCareerEvent,
   resolveMishap,
@@ -278,6 +282,47 @@ describe('character generator', () => {
       Drive: 2,
       'Drive (wheeled)': 2,
     });
+  });
+
+  it('resolves Science awards to concrete science categories', () => {
+    const stats = { Str: 7, Dex: 7, End: 7, Int: 7, Edu: 7, Soc: 7, Psi: 7 };
+    const skills = {};
+    const history = [];
+
+    const generic = applySkillOrStat(fixedD6(1), stats, skills, 'Science', 1, history, 'from test');
+    expect(generic).toMatchObject({ type: 'skill', name: 'Life Science', value: 1 });
+    expect(skills.Science).toBeUndefined();
+
+    const psionology = applySkillOrStat(fixedD6(1), stats, skills, 'Science (psionology)', 1, history, 'from test');
+    expect(psionology.name).toBe('Life Science (psionicology)');
+    expect(skills['Life Science (psionicology)']).toBe(1);
+  });
+
+  it('keeps specialty rolls as specialty entries even when the parent skill exists', () => {
+    const skills = { Drive: 2 };
+
+    const awarded = resolveAwardedSkill(fixedD6(1), skills, 'Drive (any)');
+    expect(awarded).toMatch(/^Drive \(/);
+
+    gainSkill(skills, awarded, 0);
+    normalizeSpecialtySkills(skills);
+    expect(skills[awarded]).toBeGreaterThanOrEqual(skills.Drive);
+  });
+
+  it('chooses an existing high-ranked skill for any-skill improvement text', () => {
+    const stats = { Str: 7, Dex: 7, End: 7, Int: 7, Edu: 7, Soc: 7, Psi: 7 };
+    const state = eventState({
+      career: 'Agent',
+      spec: 'Law Enforcement',
+      skills: { Admin: 0, 'Gun Combat': 2, Recon: 2, Steward: 1 },
+    });
+
+    expect(detectEventChoiceType('Gain one level in any skill of your choice.')).toEqual({ type: 'any_skill_increase' });
+    resolveCareerEvent(fixedD6(1), 6, stats, state.skills, 'Agent', 'Law Enforcement', state, []);
+
+    expect(state.skills['Gun Combat']).toBe(3);
+    expect(state.skills.Recon).toBe(2);
+    expect(state.skills['skill of your choice']).toBeUndefined();
   });
 
   it('applies one chosen skill from structured choose-one incident text', () => {
@@ -664,8 +709,16 @@ describe('character generator', () => {
       terms: 6,
       campaignMode: 'standard',
       expansions: {},
-    })).find((character) => [...character.events, ...character.mishaps, ...character.lifeEvents]
-      .some((item) => item.checks?.length || item.nested?.length || item.advancementDm || item.automaticPromotion));
+    })).find((character) => {
+      const hasRolledEffect = [...character.events, ...character.mishaps, ...character.lifeEvents]
+        .some((item) => item.checks?.length || item.nested?.length || item.advancementDm || item.automaticPromotion);
+      const hasStateEffect = character.contacts.length
+        + character.enemies.length
+        + character.injuries.length
+        + character.awards.length
+        + character.lifeEvents.length;
+      return hasRolledEffect && hasStateEffect > 0;
+    });
 
     expect(affected).toBeTruthy();
     expect(

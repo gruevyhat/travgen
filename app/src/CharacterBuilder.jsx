@@ -9,7 +9,7 @@ import {
   backgroundSkillCount, chooseBackgroundSkills,
   qualify, draftOrDrift, canEnterCareer,
   startCareerSegment, careerTermCount, basicTrainingCount,
-  getSkillSlice, gainSkill, resolveAwardedSkill,
+  getSkillSlice, gainSkill, normalizeSpecialtySkills, resolveAwardedSkill,
   rollCheck, shouldAttemptCommission,
   resolveMishap, resolveCareerEvent, rollCareerTable,
   termRecord, blankTerm, rankRoll, rankForTerm,
@@ -988,14 +988,7 @@ export function CharacterBuilder({ onViewCharacter }) {
     const a = acc.current;
     const { rng, stats, skills, terms, benefits, equipment, contacts, enemies, awards, injuries, events, mishaps, lifeEvents, aging, debts, options, homeworld, backgroundSkills, history } = a;
 
-    // Keep explicitly learned specialties visible while retaining the base skill for unspecialized checks.
-    for (const key of Object.keys(skills)) {
-      const match = key.match(/^(.+?)\s*\(/);
-      if (!match) continue;
-      const parent = match[1].trim();
-      if (skills[parent] === undefined) skills[parent] = 0;
-      if (skills[key] < skills[parent]) skills[key] = skills[parent];
-    }
+    normalizeSpecialtySkills(skills);
 
     const age = 18 + terms.length * 4;
     const personality = options.personality ? generatePersonality(rng) : null;
@@ -1870,7 +1863,10 @@ function EitherAdvChoice({ choiceInfo, rawText, rollLabel, onChoose }) {
 
 function AnySkillIncreaseChoice({ rawText, rollLabel, currentSkills, onChoose }) {
   const [picked, setPicked] = useState(null);
-  const skillNames = Object.keys(currentSkills).sort();
+  const skillNames = Object.entries(currentSkills)
+    .filter(([, value]) => value >= 0)
+    .sort(([a, av], [b, bv]) => (bv - av) || a.localeCompare(b))
+    .map(([skill]) => skill);
   return (
     <div className={bStyles.phaseCard}>
       <div className={bStyles.phaseHeader}>

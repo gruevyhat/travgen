@@ -1884,34 +1884,6 @@
   color: #d66060;
 }
 
-/* Upload .md button */
-.uploadMdLabel {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-  cursor: pointer;
-  color: #9fb4af;
-  font-size: 0.76rem;
-  font-weight: 700;
-}
-
-.uploadMdLabel span {
-  border: 1px solid rgba(185, 199, 188, 0.28);
-  border-radius: 5px;
-  padding: 4px 10px;
-  background: rgba(10, 16, 18, 0.42);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  transition: background 0.1s, border-color 0.1s;
-}
-
-.uploadMdLabel:hover span {
-  border-color: rgba(185, 199, 188, 0.5);
-  background: rgba(185, 199, 188, 0.08);
-  color: #f1ead8;
-}
-
 .uploadMdInput {
   display: none;
 }

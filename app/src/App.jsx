@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import styles from './App.module.css';
 import { titleCase } from './generators/helpers.js';
-import { formatCharacteristicValue, modifier, PSI_OPTIONS, STAT_METHODS } from './generators/stats.js';
+import { formatCharacteristicValue, modifier, parseCharacteristicValue, parseUpp, PSI_OPTIONS, STAT_METHODS } from './generators/stats.js';
 import {
   CAREER_EXPANSIONS,
   CAMPAIGN_MODES,
@@ -232,14 +232,15 @@ function App() {
   const [adventureForm, setAdventureForm] = useState(initialUrlState.adventureForm);
   const [adventure, setAdventure] = useState(() => generateAdventure(initialUrlState.adventureForm));
   const [message, setMessage] = useState('');
+  const markdownUploadRef = useRef(null);
 
   const markdownText = useMemo(() => {
     if (active === 'Build') return '';
     if (active === 'Spaceship') return formatSpaceshipMarkdown(spaceship);
     if (active === 'World') return formatWorldMarkdown(world);
     if (active === 'Adventure') return formatAdventureMarkdown(adventure);
-    return character ? formatCharacterMarkdown(character, characterForm.showHistory) : '';
-  }, [active, character, characterForm.showHistory, spaceship, world, adventure]);
+    return character ? formatCharacterMarkdown(character) : '';
+  }, [active, character, spaceship, world, adventure]);
 
   async function copyShareLink() {
     const url = new URL(window.location.href);
@@ -272,6 +273,48 @@ function App() {
     link.remove();
     URL.revokeObjectURL(url);
     setMessage('Markdown downloaded.');
+  }
+
+  function uploadMarkdown(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (loadEvent) => {
+      const text = String(loadEvent.target?.result ?? '');
+      try {
+        const parsed = parseCharacterMarkdown(text);
+        setCharacter(parsed);
+        setCharacterForm({
+          ...characterForm,
+          seed: parsed.seed ?? '',
+          terms: parsed.terms?.length || characterForm.terms,
+          showHistory: true,
+        });
+        setActive('Character');
+        setMessage('Markdown uploaded.');
+      } catch (error) {
+        const seed = text.match(/^[-\s]*Seed:\s*([^\n]+)/m)?.[1]?.trim();
+        if (seed) {
+          const newForm = { ...characterForm, seed };
+          setCharacterForm(newForm);
+          try {
+            setCharacter(generateCharacter({
+              ...newForm,
+              careerPlan: normalizeCareerPlan(newForm.careerPlan, newForm.terms),
+            }));
+            setActive('Character');
+            setMessage('Markdown seed loaded.');
+          } catch {
+            setMessage('Markdown upload failed.');
+          }
+        } else {
+          setMessage(error.message || 'Markdown upload failed.');
+        }
+      } finally {
+        event.target.value = '';
+      }
+    };
+    reader.readAsText(file);
   }
 
   function closeMenu() { setMenuOpen(false); }
@@ -370,11 +413,23 @@ function App() {
               <line x1="12" y1="15" x2="12" y2="3"/>
             </svg>
           </button>
+          {active === 'Character' && (
+            <>
+              <button className={styles.iconAction} type="button" onClick={() => markdownUploadRef.current?.click()} aria-label="Upload Markdown" title="Upload Markdown">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="17 8 12 3 7 8"/>
+                  <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+              </button>
+              <input ref={markdownUploadRef} type="file" accept=".md,text/markdown" className={styles.uploadMdInput} onChange={uploadMarkdown} />
+            </>
+          )}
           <button className={styles.iconAction} type="button" onClick={copyShareLink} aria-label="Copy share link" title="Copy share link">
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
-              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
-            </svg>
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+              </svg>
           </button>
         </div>
       </header>
@@ -428,17 +483,6 @@ function App() {
                 } catch { /* local career data unavailable */ }
                 setMessage('');
               }}
-              onUpload={(seed) => {
-                const newForm = { ...characterForm, seed };
-                setCharacterForm(newForm);
-                try {
-                  setCharacter(generateCharacter({
-                    ...newForm,
-                    careerPlan: normalizeCareerPlan(newForm.careerPlan, newForm.terms),
-                  }));
-                } catch { /* local career data unavailable */ }
-              }}
-              onMessage={setMessage}
             />
             <CharacterOutput character={character} showHistory={characterForm.showHistory} psionBookEnabled={Boolean(characterForm.expansions.psion)} />
           </>
@@ -521,7 +565,7 @@ function safeGenerateCharacter(form) {
   }
 }
 
-function CharacterControlBar({ form, setForm, onGenerate, onUpload, onMessage }) {
+function CharacterControlBar({ form, setForm, onGenerate }) {
   return (
     <details className={styles.controlBar}>
       <summary className={styles.controlBarSummary}>
@@ -540,30 +584,6 @@ function CharacterControlBar({ form, setForm, onGenerate, onUpload, onMessage })
         </div>
         <div className={styles.controlBarFooter}>
           <button className={styles.primaryAction} type="submit">Generate New Character</button>
-          <label className={styles.uploadMdLabel}>
-            <span>Upload .md</span>
-            <input
-              type="file"
-              accept=".md,text/markdown"
-              className={styles.uploadMdInput}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                const reader = new FileReader();
-                reader.onload = (ev) => {
-                  const text = ev.target.result;
-                  const match = text.match(/^[-\s]*Seed:\s*([a-fA-F0-9]+)/m);
-                  if (match) {
-                    onUpload(match[1]);
-                  } else {
-                    onMessage('No seed found in uploaded file.');
-                  }
-                  e.target.value = '';
-                };
-                reader.readAsText(file);
-              }}
-            />
-          </label>
         </div>
       </form>
     </details>
@@ -994,6 +1014,7 @@ function statHealthClass(name, health) {
 }
 
 function formatCharacterIdentity(character) {
+  if (character.identityText) return character.identityText;
   const race = character.race ?? '';
   const ethnicity = character.ethnicity ?? '';
   const raceText = character.raceProfile?.caste ? `${race} ${character.raceProfile.caste}` : (race || titleCase(ethnicity));
@@ -1001,6 +1022,15 @@ function formatCharacterIdentity(character) {
     ? ` (${titleCase(ethnicity)})`
     : '';
   return `${titleCase(character.gender)} ${raceText}${ethnicityText}, age ${character.age}`;
+}
+
+function roleTextForCharacter(character) {
+  if (character.roleText) return character.roleText;
+  return [...(character.careerPath ?? [])].reverse().map((item, index) => {
+    const title = item.title ? `${item.title} ` : '';
+    const bracket = `[${item.career}/${item.spec}:${item.rank}]`;
+    return index === 0 ? `${title}${bracket}` : `fmr. ${title}${bracket}`;
+  }).join(', ');
 }
 
 function statLabelForCharacter(name, character) {
@@ -1014,11 +1044,7 @@ function CharacterHeader({ character, onRoll, health, onHealthChange, psiStrengt
   const [damageInput, setDamageInput] = useState('');
   const [psiInput, setPsiInput] = useState('');
 
-  const roleText = [...character.careerPath].reverse().map((item, index) => {
-    const title = item.title ? `${item.title} ` : '';
-    const bracket = `[${item.career}/${item.spec}:${item.rank}]`;
-    return index === 0 ? `${title}${bracket}` : `fmr. ${title}${bracket}`;
-  }).join(', ');
+  const roleText = roleTextForCharacter(character);
 
   const statEntries = Object.entries(character.stats)
     .filter(([name]) => ['Str', 'Dex', 'End', 'Int', 'Edu', 'Soc', 'Ins', 'Pac'].includes(name));
@@ -1357,6 +1383,7 @@ function CareerSummary({ history }) {
 
 function HomeworldSection({ homeworld }) {
   if (!homeworld || homeworld.mode === 'chthonian') return null;
+  const facts = homeworldFactRows(homeworld);
   return (
     <section className={`${styles.sheetPanel} ${styles.homeworldPanel}`} aria-label="Homeworld">
       <div className={styles.sectionHeader}>
@@ -1366,19 +1393,7 @@ function HomeworldSection({ homeworld }) {
       <div className={styles.homeworldGrid}>
         <div className={styles.homeworldFacts}>
           <dl className={styles.worldFactList}>
-            <div><dt>Starport</dt><dd>{homeworld.starport} — {homeworld.starportDesc}</dd></div>
-            <div><dt>Size</dt><dd>{homeworld.sizeDesc} (size {homeworld.size})</dd></div>
-            <div><dt>Atmosphere</dt><dd>{homeworld.atmosphereDesc}</dd></div>
-            <div><dt>Hydrographics</dt><dd>{homeworld.hydroDesc} ({homeworld.hydrographics * 10}%)</dd></div>
-            <div><dt>Population</dt><dd>{homeworld.populationDesc}</dd></div>
-            <div><dt>Government</dt><dd>{homeworld.governmentDesc}</dd></div>
-            <div><dt>Law Level</dt><dd>{homeworld.lawDesc} ({homeworld.law})</dd></div>
-            <div><dt>Tech Level</dt><dd>{formatTechLevel(homeworld.techLevel)}</dd></div>
-            {homeworld.psiTechLevel != null && (
-              <div><dt>Psi Tech</dt><dd>PTL{homeworld.psiTechLevel} — {homeworld.psiTechDesc}</dd></div>
-            )}
-            <div><dt>Trade Codes</dt><dd>{homeworld.tradeCodes.join(', ')}</dd></div>
-            <div><dt>Background Skills</dt><dd>{homeworld.backgroundSkills.join(', ')}</dd></div>
+            {facts.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
           </dl>
         </div>
       </div>
@@ -1386,7 +1401,30 @@ function HomeworldSection({ homeworld }) {
   );
 }
 
+function homeworldFactRows(homeworld) {
+  if (homeworld.sheetFacts?.length) return homeworld.sheetFacts;
+  const rows = [
+    { label: 'Starport', value: `${homeworld.starport} — ${homeworld.starportDesc}` },
+    { label: 'Size', value: `${homeworld.sizeDesc} (size ${homeworld.size})` },
+    { label: 'Atmosphere', value: homeworld.atmosphereDesc },
+    { label: 'Hydrographics', value: `${homeworld.hydroDesc} (${homeworld.hydrographics * 10}%)` },
+    { label: 'Population', value: homeworld.populationDesc },
+    { label: 'Government', value: homeworld.governmentDesc },
+    { label: 'Law Level', value: `${homeworld.lawDesc} (${homeworld.law})` },
+    { label: 'Tech Level', value: formatTechLevel(homeworld.techLevel) },
+  ];
+  if (homeworld.psiTechLevel != null) {
+    rows.push({ label: 'Psi Tech', value: `PTL${homeworld.psiTechLevel} — ${homeworld.psiTechDesc}` });
+  }
+  rows.push(
+    { label: 'Trade Codes', value: (homeworld.tradeCodes ?? []).join(', ') },
+    { label: 'Background Skills', value: (homeworld.backgroundSkills ?? []).join(', ') },
+  );
+  return rows;
+}
+
 function SpacecraftPanel({ spacecraft }) {
+  const facts = spacecraftFactRows(spacecraft);
   return (
     <section className={`${styles.sheetPanel} ${styles.spacecraftPanel}`} aria-label="Spacecraft">
       <div className={styles.sectionHeader}>
@@ -1399,21 +1437,28 @@ function SpacecraftPanel({ spacecraft }) {
       </div>
       <div className={styles.spacecraftGrid}>
         <dl className={styles.worldFactList}>
-          <div><dt>Hull</dt><dd>{spacecraft.hull}T</dd></div>
-          <div><dt>Jump</dt><dd>J{spacecraft.jumpRating || 'N/A'}</dd></div>
-          <div><dt>Maneuver</dt><dd>{spacecraft.maneuverRating}G</dd></div>
-          <div><dt>Power Plant</dt><dd>Code {spacecraft.powerPlant}</dd></div>
-          <div><dt>Fuel</dt><dd>{spacecraft.fuelCapacity}T</dd></div>
-          <div><dt>Staterooms</dt><dd>{spacecraft.staterooms}</dd></div>
-          <div><dt>Cargo</dt><dd>{spacecraft.cargo}T</dd></div>
-          <div><dt>Hardpoints</dt><dd>{spacecraft.hardpoints}</dd></div>
-          <div><dt>Weapons</dt><dd>{spacecraft.weapons}</dd></div>
-          <div><dt>Value</dt><dd>{spacecraft.costMCr} MCr</dd></div>
+          {facts.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
         </dl>
       </div>
       {spacecraft.notes && <p className={styles.compactLine}>{spacecraft.notes}</p>}
     </section>
   );
+}
+
+function spacecraftFactRows(spacecraft) {
+  if (spacecraft.sheetFacts?.length) return spacecraft.sheetFacts;
+  return [
+    { label: 'Hull', value: `${spacecraft.hull}T` },
+    { label: 'Jump', value: `J${spacecraft.jumpRating || 'N/A'}` },
+    { label: 'Maneuver', value: `${spacecraft.maneuverRating}G` },
+    { label: 'Power Plant', value: `Code ${spacecraft.powerPlant}` },
+    { label: 'Fuel', value: `${spacecraft.fuelCapacity}T` },
+    { label: 'Staterooms', value: spacecraft.staterooms },
+    { label: 'Cargo', value: `${spacecraft.cargo}T` },
+    { label: 'Hardpoints', value: spacecraft.hardpoints },
+    { label: 'Weapons', value: spacecraft.weapons },
+    { label: 'Value', value: `${spacecraft.costMCr} MCr` },
+  ];
 }
 
 function SpacecraftSection({ spacecraft }) {
@@ -1436,44 +1481,17 @@ function consolidateCounts(items, getKey) {
   return order.map((item) => ({ item, count: counts.get(getKey(item)) }));
 }
 
+function combatRowsForCharacter(combat = []) {
+  return consolidateCounts(combat, (item) => item.weapon).map(({ item, count }) => ({
+    item,
+    count,
+    weapon: item.weapon,
+    mass: item.mass ?? coreRulesData.weaponCombat[item.weapon]?.mass,
+  }));
+}
+
 function PlayAssets({ character }) {
-  const injuries = character.injuries.map((injury) => injury.label);
-  const isArmor = (item) => equipmentMeta(item.name)?.protection !== undefined || item.protection !== undefined;
-  const psionicConsequences = [
-    character.psionics?.trauma ? `Psionic Trauma ${character.psionics.trauma}: ${character.psionics.traumaEffect}` : null,
-    ...(character.psionics?.modifiers?.efficientPowers ?? []),
-    ...(character.psionics?.modifiers?.lostPowers ?? []),
-    ...(character.psionics?.modifiers?.notes ?? []),
-  ].filter(Boolean);
-
-  const nonArmorEquipment = character.equipment.filter((item) => !isArmor(item));
-  const consolidatedEquip = consolidateCounts(nonArmorEquipment, (e) => e.name);
-  const totalMass = nonArmorEquipment.reduce((sum, item) => sum + (equipmentMeta(item.name)?.mass ?? item.mass ?? 0), 0);
-  const equipmentItems = consolidatedEquip.map(({ item, count }) => {
-    const meta = equipmentMeta(item.name);
-    const label = count > 1 ? `${item.name} (x${count})` : item.name;
-    const itemMass = meta?.mass ?? item.mass;
-    const mass = itemMass !== undefined ? ` — ${+(itemMass * count).toFixed(2)} kg` : '';
-    return `${label}${mass}`;
-  });
-  const equipTitle = equipmentItems.length ? `Equipment — ${+totalMass.toFixed(2)} kg total` : 'Equipment';
-
-  const armorItems = character.equipment
-    .filter(isArmor)
-    .map((item) => {
-      const meta = equipmentMeta(item.name);
-      const protection = meta?.protection ?? item.protection;
-      return `${item.name} — Protection ${protection}${meta?.mass !== undefined ? `, ${meta.mass} kg` : ''}`;
-    });
-
-  const blocks = [
-    { title: equipTitle, items: equipmentItems },
-    { title: 'Armor', items: armorItems },
-    { title: 'Contacts', items: character.contacts ?? [], always: true },
-    { title: 'Enemies', items: character.enemies ?? [], always: true },
-    { title: 'Injuries', items: injuries },
-    { title: 'Psionic Effects', items: psionicConsequences },
-  ].filter((b) => b.always || b.items.length > 0);
+  const blocks = playAssetBlocksForCharacter(character);
 
   if (blocks.length === 0) return null;
   return (
@@ -1489,14 +1507,54 @@ function PlayAssets({ character }) {
   );
 }
 
+function playAssetBlocksForCharacter(character) {
+  const injuries = (character.injuries ?? []).map((injury) => injury.label ?? injury);
+  const isArmor = (item) => equipmentMeta(item.name)?.protection !== undefined || item.protection !== undefined;
+  const psionicConsequences = [
+    character.psionics?.trauma ? `Psionic Trauma ${character.psionics.trauma}: ${character.psionics.traumaEffect}` : null,
+    ...(character.psionics?.modifiers?.efficientPowers ?? []),
+    ...(character.psionics?.modifiers?.lostPowers ?? []),
+    ...(character.psionics?.modifiers?.notes ?? []),
+  ].filter(Boolean);
+
+  const nonArmorEquipment = (character.equipment ?? []).filter((item) => !isArmor(item));
+  const consolidatedEquip = consolidateCounts(nonArmorEquipment, (e) => e.name);
+  const totalMass = nonArmorEquipment.reduce((sum, item) => sum + (item.mass ?? equipmentMeta(item.name)?.mass ?? 0), 0);
+  const equipmentItems = consolidatedEquip.map(({ item, count }) => {
+    const meta = equipmentMeta(item.name);
+    const label = count > 1 ? `${item.name} (x${count})` : item.name;
+    const itemMass = item.mass ?? meta?.mass;
+    const mass = itemMass !== undefined ? ` — ${+(itemMass * count).toFixed(2)} kg` : '';
+    return `${label}${mass}`;
+  });
+  const equipTitle = equipmentItems.length ? `Equipment — ${+totalMass.toFixed(2)} kg total` : 'Equipment';
+
+  const armorItems = (character.equipment ?? [])
+    .filter(isArmor)
+    .map((item) => {
+      const meta = equipmentMeta(item.name);
+      const protection = item.protection ?? meta?.protection;
+      const mass = item.mass ?? meta?.mass;
+      return `${item.name} — Protection ${protection}${mass !== undefined ? `, ${mass} kg` : ''}`;
+    });
+
+  return [
+    { title: equipTitle, items: equipmentItems },
+    { title: 'Armor', items: armorItems },
+    { title: 'Contacts', items: character.contacts ?? [], always: true },
+    { title: 'Enemies', items: character.enemies ?? [], always: true },
+    { title: 'Injuries', items: injuries },
+    { title: 'Psionic Effects', items: psionicConsequences },
+  ].filter((b) => b.always || b.items.length > 0);
+}
+
 function AssetBlock({ title, items }) {
   return (
     <div className={styles.resumeList}>
       <p className={styles.kicker}>{title}</p>
       {items.length ? (
         <ul className={styles.cleanList}>
-          {items.slice(0, 10).map((item, index) => <li key={`${title}-${item}-${index}`}>{item}</li>)}
-          {items.length > 10 ? <li>{items.length - 10} more</li> : null}
+          {items.map((item, index) => <li key={`${title}-${item}-${index}`}>{item}</li>)}
         </ul>
       ) : <p>None</p>}
     </div>
@@ -1506,7 +1564,7 @@ function AssetBlock({ title, items }) {
 
 function CombatTable({ combat, onRoll }) {
   if (!combat.length) return null;
-  const consolidated = consolidateCounts(combat, (item) => item.weapon);
+  const rows = combatRowsForCharacter(combat);
   return (
     <section className={`${styles.sheetPanel} ${styles.combatPanel}`} aria-label="Weapon combat table">
       <div className={styles.sectionHeader}>
@@ -1527,15 +1585,15 @@ function CombatTable({ combat, onRoll }) {
             </tr>
           </thead>
           <tbody>
-            {consolidated.map(({ item, count }) => (
-              <tr key={item.weapon} className={styles.rollable} onClick={() => onRoll(item)}>
-                <td>{count > 1 ? `${item.weapon} (x${count})` : item.weapon}</td>
+            {rows.map(({ item, count, weapon, mass }) => (
+              <tr key={weapon} className={styles.rollable} onClick={() => onRoll(item)}>
+                <td>{count > 1 ? `${weapon} (x${count})` : weapon}</td>
                 <td>{signed(item.attackDm)}</td>
                 <td>{item.skill}<span>{item.skillLevel === null ? 'Untrained' : `Level ${item.skillLevel}`} / {item.characteristic} {signed(item.characteristicDm)}</span></td>
                 <td>{item.damage}</td>
                 <td>{item.range}</td>
                 <td>{item.traits}</td>
-                <td>{coreRulesData.weaponCombat[item.weapon]?.mass ?? '—'}</td>
+                <td>{mass ?? '—'}</td>
               </tr>
             ))}
           </tbody>
@@ -1546,6 +1604,8 @@ function CombatTable({ combat, onRoll }) {
 }
 
 function CareerHistory({ character }) {
+  const startingUpp = transcriptStartingUpp(character);
+  const backgroundSkills = transcriptBackgroundSkills(character);
   return (
     <section className={`${styles.sheetPanel} ${styles.historyPanel}`} aria-label="Build transcript">
       <div>
@@ -1553,8 +1613,8 @@ function CareerHistory({ character }) {
         <h3>Build Transcript</h3>
       </div>
       <div className={styles.transcriptIntro}>
-        <span>Starting UPP {character.history.find((line) => line.includes('Starting UPP'))?.replace('Starting UPP:', '').trim()}</span>
-        <span>Background skills {(character.backgroundSkills ?? character.homeworld.backgroundSkills).join(', ')}</span>
+        <span>Starting UPP {startingUpp}</span>
+        <span>Background skills {backgroundSkills}</span>
       </div>
       <div className={styles.transcriptTerms}>
         {character.terms.map((term) => (
@@ -1564,7 +1624,7 @@ function CareerHistory({ character }) {
               <span>{term.Career} / {term.Spec}</span>
               <span>
                 Rank {term.Rnk ?? 0}
-                {rankTitle(term.Career, term.Rnk) ? ` — ${rankTitle(term.Career, term.Rnk)}` : ''}
+                {termTitle(term) ? ` — ${termTitle(term)}` : ''}
               </span>
               {term.mishap ? <span>Mishap: {term.mishap.label}</span> : null}
               {!term.mishap && term.event ? <span>Event: {term.event.label}</span> : null}
@@ -1586,6 +1646,22 @@ function CareerHistory({ character }) {
       </div>
     </section>
   );
+}
+
+function termTitle(term) {
+  return term.Title ?? rankTitle(term.Career, term.Rnk);
+}
+
+function transcriptStartingUpp(character) {
+  return character.transcriptStartingUpp
+    ?? character.history?.find((line) => line.includes('Starting UPP'))?.replace('Starting UPP:', '').trim()
+    ?? character.upp
+    ?? '';
+}
+
+function transcriptBackgroundSkills(character) {
+  if (character.transcriptBackgroundSkills) return character.transcriptBackgroundSkills;
+  return (character.backgroundSkills ?? character.homeworld?.backgroundSkills ?? []).join(', ');
 }
 
 function RollPopup({ roll, stats, onStatChange, onReroll, onClose }) {
@@ -1764,84 +1840,626 @@ ${adventure.twist}
 `;
 }
 
-function formatCharacterMarkdown(character, showHistory) {
-  const raceText = character.raceProfile?.caste
-    ? `${character.race ?? 'Human'} (${character.raceProfile.caste} caste)`
-    : (character.race ?? 'Human');
-  const raceTraitsLine = character.raceProfile?.traits?.length
-    ? `- Race Traits: ${character.raceProfile.traits.join(', ')}\n`
-    : '';
-  const ethnicityLine = character.ethnicity && character.ethnicity !== 'traveller'
-    ? `- Ethnicity: ${character.ethnicity}\n`
-    : '';
-  const skills = displaySkillEntries(character.skills)
-    .map(([skill, value]) => `- ${skill} ${value}`)
-    .join('\n');
-  const benefits = [
-    character.cash ? `${character.cash} Cr.` : '',
-    ...character.benefits.map((benefit) => benefit.name ?? benefit),
-  ].filter(Boolean);
-  const equipment = character.equipment.map((item) => `- ${item.name} (${item.source})`).join('\n');
-  const combat = character.combat
-    .map((item) => `- ${item.weapon}: attack ${signed(item.attackDm)}, ${item.damage}, ${item.range}, ${item.traits}; ${item.skill} ${item.skillLevel === null ? 'untrained' : item.skillLevel}`)
-    .join('\n');
-  const personality = character.personality
-    ? `\n\n## Personality\n\n- Type: ${character.personality.type}\n- Primary: ${character.personality.primary}\n- Secondary: ${character.personality.secondary}\n- Quirk: ${character.personality.quirk}\n- Drive: ${character.personality.drive}`
-    : '';
-  const spacecraft = character.spacecraft?.length
-    ? '\n\n## Spacecraft\n\n' + character.spacecraft.map((s) =>
-        `### ${s.name} (${s.type})\n\n- Ownership: ${s.ownershipType}\n- Hull: ${s.hull}T · Jump ${s.jumpRating || 'N/A'} · Maneuver ${s.maneuverRating}G\n- Fuel: ${s.fuelCapacity}T · Staterooms: ${s.staterooms} · Cargo: ${s.cargo}T\n- Weapons: ${s.weapons}\n- Condition: ${s.condition}\n- Value: ${s.costMCr} MCr`
-      ).join('\n\n')
-    : '';
-  const history = showHistory
-    ? `\n\n## Build Transcript\n\n${formatBuildTranscript(character)}`
-    : '';
+export function formatCharacterMarkdown(character) {
+  const statRows = Object.entries(character.stats ?? {})
+    .filter(([name]) => ['Str', 'Dex', 'End', 'Int', 'Edu', 'Soc', 'Ins', 'Pac'].includes(name) || (name === 'Psi' && character.psionics?.talents?.length))
+    .map(([name, value]) => [statLabelForCharacter(name, character), formatCharacteristicValue(value), signed(modifier(value))]);
+  const skillRows = buildSkillEntries(character.skills ?? {})
+    .flatMap(({ base, level, specs }) => [
+      [base, level === null ? '—' : level],
+      ...specs.map(([name, specLevel]) => [name, specLevel]),
+    ]);
+  const combatRows = combatRowsForCharacter(character.combat ?? []).map(({ item, count, weapon, mass }) => [
+    count > 1 ? `${weapon} (x${count})` : weapon,
+    signed(item.attackDm),
+    item.skill,
+    item.skillLevel === null ? 'Untrained' : item.skillLevel,
+    item.characteristic,
+    signed(item.characteristicDm),
+    item.damage,
+    item.range,
+    item.traits,
+    mass ?? '—',
+  ]);
+  const assetBlocks = playAssetBlocksForCharacter(character);
+  const spacecraft = (character.spacecraft ?? []).map((ship) => [
+    `### ${ship.name} (${ship.type})`,
+    '',
+    `- Ownership: ${ship.ownershipType}`,
+    `- Condition: ${ship.condition}`,
+    ...spacecraftFactRows(ship).map(({ label, value }) => `- ${label}: ${value}`),
+    ...(ship.notes ? [`- Notes: ${ship.notes}`] : []),
+  ].join('\n')).join('\n\n');
+  const homeworld = character.homeworld ? [
+    `### ${character.homeworld.name} [${character.homeworld.upp}]`,
+    '',
+    ...homeworldFactRows(character.homeworld).map(({ label, value }) => `- ${label}: ${value}`),
+  ].join('\n') : '';
+  const careerRows = (character.careerHistory ?? []).map((row) => {
+    const parts = [];
+    const lifeEvents = row.lifeEvents ?? [];
+    const isLifeEventTrigger = lifeEvents.length > 0 && /^Life Event\.?\s*$/i.test(row.event?.trim() ?? '');
+    if (row.event && !isLifeEventTrigger) parts.push(`${row.incidentType ?? (row.survived ? 'Event' : 'Mishap')}: ${row.event}`);
+    for (const le of lifeEvents) parts.push(`Life Event: ${le.label}`);
+    return [row.term, row.career, row.spec, row.rank, row.title ?? '—', parts.length ? parts.join('; ') : '—'];
+  });
 
-  return `# ${character.name}
-
-- Gender: ${character.gender}
-- Race: ${raceText}
-${raceTraitsLine}${ethnicityLine}- Homeworld: ${character.homeworld.summary}
-- Age: ${character.age}
-- UPP: ${character.upp} [${character.average.toFixed(1)}]
-- Seed: ${character.seed}
-
-## Bio
-
-${character.bio}
-
-## Skills
-
-${skills || '- None'}
-
-## Benefits
-
-${benefits.length ? benefits.map((benefit) => `- ${benefit}`).join('\n') : '- None'}
-
-## Equipment
-
-${equipment || '- None'}
-
-## Combat
-
-${combat || '- None'}${spacecraft}${personality}${history}
-`;
+  return [
+    `# ${character.name} [${character.upp}]`,
+    '',
+    '## Character Record',
+    '',
+    `- Identity: ${formatCharacterIdentity(character)}`,
+    `- Roles: ${roleTextForCharacter(character) || '—'}`,
+    `- Cash: ${(character.cash ?? 0).toLocaleString()} Cr.`,
+    `- Seed: ${character.seed ?? ''}`,
+    '',
+    '## Characteristics',
+    '',
+    markdownTable(['Stat', 'Value', 'DM'], statRows),
+    '',
+    '## Skills',
+    '',
+    markdownTable(['Skill', 'Level'], skillRows),
+    '',
+    '## Combat',
+    '',
+    combatRows.length
+      ? markdownTable(['Weapon', 'Attack DM', 'Skill', 'Skill Level', 'Characteristic', 'Characteristic DM', 'Damage', 'Range', 'Traits', 'Mass (kg)'], combatRows)
+      : '- None',
+    '',
+    '## Play Assets',
+    '',
+    assetBlocks.map((block) => [
+      `### ${block.title}`,
+      '',
+      block.items.length ? block.items.map((item) => `- ${item}`).join('\n') : '- None',
+    ].join('\n')).join('\n\n'),
+    ...(spacecraft ? ['', '## Spacecraft', '', spacecraft] : []),
+    ...(homeworld ? ['', '## Homeworld', '', homeworld] : []),
+    '',
+    '## Career History',
+    '',
+    careerRows.length
+      ? markdownTable(['Term', 'Career', 'Branch', 'Rank', 'Title', 'Event/Mishap'], careerRows)
+      : '- None',
+    '',
+    '## Build Transcript',
+    '',
+    formatBuildTranscript(character),
+    '',
+  ].join('\n');
 }
 
 function formatBuildTranscript(character) {
-  const start = character.history.find((line) => line.includes('Starting UPP'))?.trim() ?? `Starting UPP: ${character.upp}`;
-  const background = `Background skills: ${(character.backgroundSkills ?? character.homeworld.backgroundSkills).join(', ')}`;
-  const terms = character.terms.map((term) => {
+  const start = `Starting UPP: ${transcriptStartingUpp(character)}`;
+  const background = `Background skills: ${transcriptBackgroundSkills(character)}`;
+  const terms = (character.terms ?? []).map((term) => {
+    const title = termTitle(term);
     const incident = term.mishap
-      ? `\nIncident: Mishap ${term.mishap.roll}: ${term.mishap.label}`
-      : (term.event ? `\nIncident: Event ${term.event.roll}: ${term.event.label}` : '');
-    const steps = (term.steps ?? []).filter(Boolean).map((step) => {
-      const detail = step.detail ? ` ${step.detail}` : '';
-      return `  - ${step.stage}: ${step.roll || '-'} -> ${step.result}.${detail}`;
-    }).join('\n');
-    return `### Term ${term.T + 1}: ${term.Career} / ${term.Spec}${incident}\n${steps}`;
+      ? `- Mishap: ${term.mishap.roll ?? '—'} — ${term.mishap.label}`
+      : (term.event ? `- Event: ${term.event.roll ?? '—'} — ${term.event.label}` : null);
+    const rows = (term.steps ?? []).filter(Boolean).map((step) => [
+      step.stage,
+      step.roll || '—',
+      step.result,
+      step.detail || '—',
+    ]);
+    return [
+      `### Term ${term.T + 1}: ${term.Career} / ${term.Spec}`,
+      '',
+      `- Rank: ${term.Rnk ?? 0}${title ? ` — ${title}` : ''}`,
+      ...(incident ? [incident] : []),
+      '',
+      rows.length ? markdownTable(['Stage', 'Roll', 'Result', 'Detail'], rows) : '- None',
+    ].join('\n');
   }).join('\n\n');
   return `${start}\n${background}\n\n${terms}`;
+}
+
+export function parseCharacterMarkdown(markdown) {
+  const text = String(markdown ?? '');
+  const lines = text.split(/\r?\n/);
+  const title = lines.find((line) => /^#\s+/.test(line)) ?? '';
+  const titleMatch = title.match(/^#\s+(.+?)(?:\s+\[([^\]]+)\])?\s*$/);
+  const sections = markdownSections(text);
+  const recordLines = [
+    ...(sections.get('Character Record') ?? []),
+    ...(sections.get('__preamble') ?? []),
+  ];
+  const record = dashMap(recordLines);
+  const name = cleanMarkdownValue(titleMatch?.[1] ?? record.get('Name') ?? '').trim();
+  const upp = cleanMarkdownValue(titleMatch?.[2] ?? record.get('UPP')?.match(/[0-9A-Z~]+/)?.[0] ?? '').trim();
+  const seed = cleanMarkdownValue(record.get('Seed') ?? '').trim();
+  const identityText = cleanMarkdownValue(record.get('Identity') ?? '');
+  const raceProfile = raceProfileFromIdentity(identityText);
+  if (!name || !upp) {
+    throw new Error('Uploaded Markdown is missing a character title with UPP.');
+  }
+
+  const characteristicsLines = sections.get('Characteristics') ?? [];
+  const stats = parseStatsSection(characteristicsLines, upp);
+  const hasPsiStat = parseMarkdownTable(characteristicsLines).some((row) => parseStatLabel(cleanMarkdownValue(row.Stat)) === 'Psi');
+  const skills = parseSkillsSection(sections.get('Skills') ?? []);
+  const parsedAssets = parsePlayAssetsSection(sections.get('Play Assets') ?? []);
+  const combat = parseCombatSection(sections.get('Combat') ?? []);
+  const homeworld = parseHomeworldSection(sections.get('Homeworld') ?? []);
+  const spacecraft = parseSpacecraftSection(sections.get('Spacecraft') ?? []);
+  const careerHistory = parseCareerHistorySection(sections.get('Career History') ?? []);
+  const { terms, transcriptStartingUpp: startUpp, transcriptBackgroundSkills: backgroundSkills } = parseBuildTranscriptSection(sections.get('Build Transcript') ?? []);
+  const cash = parseCredits(record.get('Cash'));
+  const ageMatch = (record.get('Identity') ?? '').match(/\bage\s+(\d+)/i);
+
+  return {
+    seed,
+    identity: { name, gender: '', race: '', ethnicity: '' },
+    name,
+    gender: '',
+    race: raceProfile?.name ?? '',
+    raceProfile,
+    ethnicity: '',
+    identityText,
+    roleText: cleanMarkdownValue(record.get('Roles') ?? ''),
+    campaignMode: 'uploaded',
+    homeworld,
+    backgroundSkills: splitCommaList(backgroundSkills),
+    transcriptStartingUpp: startUpp,
+    transcriptBackgroundSkills: backgroundSkills,
+    age: ageMatch ? Number(ageMatch[1]) : 0,
+    stats,
+    upp,
+    average: averageParsedStats(stats),
+    careerPath: careerPathFromHistory(careerHistory, terms),
+    careerHistory,
+    terms,
+    skills,
+    benefits: [],
+    equipment: parsedAssets.equipment,
+    combat,
+    psionics: parsedAssets.psionics ?? (hasPsiStat && Number.isFinite(stats.Psi) ? uploadedPsionics(stats.Psi) : null),
+    spacecraft,
+    cash,
+    credits: cash,
+    pension: 0,
+    totalDebt: 0,
+    contacts: parsedAssets.contacts,
+    enemies: parsedAssets.enemies,
+    injuries: parsedAssets.injuries,
+    aging: [],
+    debts: [],
+    awards: [],
+    events: [],
+    mishaps: [],
+    lifeEvents: [],
+    bio: '',
+    resume: null,
+    unresolved: [],
+    personality: null,
+    history: [`Starting UPP: ${startUpp || upp}`],
+    plainText: text,
+  };
+}
+
+function markdownTable(headers, rows) {
+  return [
+    `| ${headers.map(escapeTableCell).join(' |')} |`,
+    `| ${headers.map(() => '---').join(' | ')} |`,
+    ...rows.map((row) => `| ${row.map(escapeTableCell).join(' | ')} |`),
+  ].join('\n');
+}
+
+function escapeTableCell(value) {
+  return String(value ?? '')
+    .replace(/\\/g, '\\\\')
+    .replace(/\|/g, '\\|')
+    .replace(/\r?\n/g, ' ')
+    .trim();
+}
+
+function markdownSections(markdown) {
+  const sections = new Map([['__preamble', []]]);
+  let current = '__preamble';
+  for (const line of String(markdown ?? '').split(/\r?\n/)) {
+    const match = line.match(/^##\s+(.+?)\s*$/);
+    if (match) {
+      current = match[1].trim();
+      sections.set(current, []);
+    } else {
+      sections.get(current).push(line);
+    }
+  }
+  return sections;
+}
+
+function dashMap(lines) {
+  const map = new Map();
+  for (const line of lines) {
+    const match = line.match(/^(?:-\s+)?([^:]+):\s*(.*)$/);
+    if (match) map.set(match[1].trim(), cleanMarkdownValue(match[2]));
+  }
+  return map;
+}
+
+function cleanMarkdownValue(value) {
+  return String(value ?? '').replace(/\\([\\|])/g, '$1').trim();
+}
+
+function parseMarkdownTable(lines) {
+  const tableLines = lines.filter((line) => line.trim().startsWith('|'));
+  if (tableLines.length < 2) return [];
+  const headers = splitTableRow(tableLines[0]);
+  return tableLines.slice(1)
+    .map(splitTableRow)
+    .filter((cells) => !isSeparatorRow(cells))
+    .map((cells) => Object.fromEntries(headers.map((header, index) => [header, cells[index] ?? ''])));
+}
+
+function splitTableRow(line) {
+  let text = line.trim();
+  if (text.startsWith('|')) text = text.slice(1);
+  if (text.endsWith('|')) text = text.slice(0, -1);
+  const cells = [];
+  let cell = '';
+  let escaped = false;
+  for (const char of text) {
+    if (escaped) {
+      cell += char;
+      escaped = false;
+    } else if (char === '\\') {
+      escaped = true;
+    } else if (char === '|') {
+      cells.push(cell.trim());
+      cell = '';
+    } else {
+      cell += char;
+    }
+  }
+  cells.push(cell.trim());
+  return cells;
+}
+
+function isSeparatorRow(cells) {
+  return cells.every((cell) => /^:?-{3,}:?$/.test(cell.trim()));
+}
+
+function parseStatsSection(lines, upp) {
+  const rows = parseMarkdownTable(lines);
+  const stats = {};
+  for (const row of rows) {
+    const stat = parseStatLabel(cleanMarkdownValue(row.Stat));
+    const value = parseCharacteristicValue(row.Value);
+    if (stat && Number.isFinite(value)) stats[stat] = value;
+  }
+  if (Object.keys(stats).length) return stats;
+  try {
+    const parsed = parseUpp(upp);
+    return parsed.psiValue == null ? parsed.values : { ...parsed.values, Psi: parsed.psiValue };
+  } catch {
+    return {};
+  }
+}
+
+function parseStatLabel(label) {
+  if (label === 'Cha' || label === 'Caste') return 'Soc';
+  return label;
+}
+
+function raceProfileFromIdentity(identityText) {
+  const knownRace = CHARACTER_RACES.map((entry) => entry.label)
+    .filter((label) => label !== RANDOM_RACE)
+    .find((label) => new RegExp(`\\b${escapeRegExp(label)}\\b`, 'i').test(identityText));
+  if (!knownRace) return null;
+  if (knownRace === 'Vargr') return { name: knownRace, socialAbbreviation: 'Cha', traits: [] };
+  if (knownRace === 'Droyne' || knownRace === "K'kree") return { name: knownRace, socialAbbreviation: 'Caste', traits: [] };
+  return { name: knownRace, socialAbbreviation: 'Soc', traits: [] };
+}
+
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function parseSkillsSection(lines) {
+  const rows = parseMarkdownTable(lines);
+  const skills = {};
+  for (const row of rows) {
+    const skill = cleanMarkdownValue(row.Skill);
+    const level = parseSkillLevel(row.Level);
+    if (skill && level !== null) skills[skill] = level;
+  }
+  return skills;
+}
+
+function parseCombatSection(lines) {
+  const rows = parseMarkdownTable(lines);
+  return rows.flatMap((row) => {
+    const { name, count } = parseCountedName(row.Weapon);
+    if (!name) return [];
+    const item = {
+      weapon: name,
+      attackDm: parseSignedNumber(row['Attack DM']),
+      skill: cleanMarkdownValue(row.Skill),
+      skillLevel: parseSkillLevel(row['Skill Level']),
+      skillDm: parseSkillLevel(row['Skill Level']),
+      characteristic: cleanMarkdownValue(row.Characteristic),
+      characteristicDm: parseSignedNumber(row['Characteristic DM']),
+      damage: cleanMarkdownValue(row.Damage),
+      range: cleanMarkdownValue(row.Range),
+      traits: cleanMarkdownValue(row.Traits),
+      mass: parseOptionalNumber(row['Mass (kg)']),
+    };
+    return Array.from({ length: count }, () => ({ ...item }));
+  });
+}
+
+function parsePlayAssetsSection(lines) {
+  const sections = markdownSubsections(lines);
+  const equipment = [];
+  const contacts = [];
+  const enemies = [];
+  const injuries = [];
+  const notes = [];
+  let trauma = null;
+  let traumaEffect = null;
+
+  for (const { title, body } of sections) {
+    const items = bulletItems(body).filter((item) => !isNone(item));
+    if (/^Equipment\b/i.test(title)) {
+      for (const item of items) equipment.push(...parseEquipmentItem(item));
+    } else if (/^Armor\b/i.test(title)) {
+      for (const item of items) equipment.push(parseArmorItem(item));
+    } else if (/^Contacts\b/i.test(title)) {
+      contacts.push(...items);
+    } else if (/^Enemies\b/i.test(title)) {
+      enemies.push(...items);
+    } else if (/^Injuries\b/i.test(title)) {
+      injuries.push(...items.map((label) => ({ label })));
+    } else if (/^Psionic Effects\b/i.test(title)) {
+      for (const item of items) {
+        const match = item.match(/^Psionic Trauma\s+(\d+):\s*(.+)$/i);
+        if (match) {
+          trauma = Number(match[1]);
+          traumaEffect = match[2];
+        } else {
+          notes.push(item);
+        }
+      }
+    }
+  }
+
+  return {
+    equipment,
+    contacts,
+    enemies,
+    injuries,
+    psionics: trauma !== null || notes.length ? {
+      rating: 0,
+      trauma: trauma ?? 0,
+      traumaEffect,
+      modifiers: { efficientPowers: [], lostPowers: [], notes },
+      talents: [],
+      powers: [],
+    } : null,
+  };
+}
+
+function uploadedPsionics(rating) {
+  return {
+    rating,
+    points: { current: rating, maximum: rating, recovery: '' },
+    trauma: 0,
+    traumaEffect: null,
+    modifiers: { efficientPowers: [], lostPowers: [], notes: [] },
+    talents: [{ name: 'Uploaded', level: 0, powers: [] }],
+    powers: [],
+  };
+}
+
+function markdownSubsections(lines) {
+  const sections = [];
+  let current = null;
+  for (const line of lines) {
+    const match = line.match(/^###\s+(.+?)\s*$/);
+    if (match) {
+      current = { title: match[1].trim(), body: [] };
+      sections.push(current);
+    } else if (current) {
+      current.body.push(line);
+    }
+  }
+  return sections;
+}
+
+function bulletItems(lines) {
+  return lines.map((line) => line.match(/^-\s+(.*)$/)?.[1]).filter(Boolean).map(cleanMarkdownValue);
+}
+
+function parseEquipmentItem(text) {
+  const { name, count } = parseCountedName(text.replace(/\s+—\s+[\d.]+\s+kg$/i, ''));
+  const mass = parseOptionalNumber(text.match(/\s+—\s+([\d.]+)\s+kg$/i)?.[1]);
+  return Array.from({ length: count }, () => ({ name, source: 'uploaded', mass }));
+}
+
+function parseArmorItem(text) {
+  const protection = parseOptionalNumber(text.match(/Protection\s+([\d.]+)/i)?.[1]);
+  const mass = parseOptionalNumber(text.match(/,\s*([\d.]+)\s+kg/i)?.[1]);
+  const name = cleanMarkdownValue(text.split(/\s+—\s+/)[0]);
+  return { name, source: 'uploaded', protection, mass };
+}
+
+function parseSpacecraftSection(lines) {
+  return markdownSubsections(lines).map(({ title, body }) => {
+    const match = title.match(/^(.+?)\s+\((.+)\)$/);
+    const facts = dashMap(body);
+    const sheetFacts = [...facts.entries()]
+      .filter(([label]) => !['Ownership', 'Condition', 'Notes'].includes(label))
+      .map(([label, value]) => ({ label, value }));
+    return {
+      name: cleanMarkdownValue(match?.[1] ?? title),
+      type: cleanMarkdownValue(match?.[2] ?? ''),
+      ownershipType: facts.get('Ownership') ?? '',
+      condition: facts.get('Condition') ?? '',
+      hull: parseOptionalNumber(facts.get('Hull')) ?? 0,
+      jumpRating: parseOptionalNumber(facts.get('Jump')) ?? 0,
+      maneuverRating: parseOptionalNumber(facts.get('Maneuver')) ?? 0,
+      powerPlant: cleanMarkdownValue(facts.get('Power Plant') ?? ''),
+      fuelCapacity: parseOptionalNumber(facts.get('Fuel')) ?? 0,
+      staterooms: parseOptionalNumber(facts.get('Staterooms')) ?? 0,
+      cargo: parseOptionalNumber(facts.get('Cargo')) ?? 0,
+      hardpoints: parseOptionalNumber(facts.get('Hardpoints')) ?? 0,
+      weapons: facts.get('Weapons') ?? '',
+      costMCr: parseOptionalNumber(facts.get('Value')) ?? 0,
+      notes: facts.get('Notes') ?? '',
+      sheetFacts,
+    };
+  });
+}
+
+function parseHomeworldSection(lines) {
+  const [section] = markdownSubsections(lines);
+  if (!section) {
+    return { mode: 'uploaded', name: 'Unknown', upp: '', tradeCodes: [], backgroundSkills: [], sheetFacts: [] };
+  }
+  const match = section.title.match(/^(.+?)\s+\[([^\]]+)\]$/);
+  const facts = dashMap(section.body);
+  const sheetFacts = [...facts.entries()].map(([label, value]) => ({ label, value }));
+  return {
+    mode: 'uploaded',
+    name: cleanMarkdownValue(match?.[1] ?? section.title),
+    upp: cleanMarkdownValue(match?.[2] ?? ''),
+    summary: section.title,
+    starport: facts.get('Starport')?.split('—')[0]?.trim() ?? '',
+    starportDesc: facts.get('Starport')?.split('—').slice(1).join('—').trim() ?? '',
+    size: parseOptionalNumber(facts.get('Size')?.match(/size\s+(\d+)/i)?.[1]) ?? 0,
+    sizeDesc: facts.get('Size')?.replace(/\s+\(size\s+\d+\)$/i, '') ?? '',
+    atmosphereDesc: facts.get('Atmosphere') ?? '',
+    hydroDesc: facts.get('Hydrographics')?.replace(/\s+\(\d+%\)$/i, '') ?? '',
+    hydrographics: (parseOptionalNumber(facts.get('Hydrographics')?.match(/(\d+)%/)?.[1]) ?? 0) / 10,
+    populationDesc: facts.get('Population') ?? '',
+    governmentDesc: facts.get('Government') ?? '',
+    law: parseOptionalNumber(facts.get('Law Level')?.match(/\((\d+)\)/)?.[1]) ?? 0,
+    lawDesc: facts.get('Law Level')?.replace(/\s+\(\d+\)$/i, '') ?? '',
+    techLevel: parseOptionalNumber(facts.get('Tech Level')?.match(/TL(\d+)/i)?.[1]) ?? 0,
+    psiTechLevel: parseOptionalNumber(facts.get('Psi Tech')?.match(/PTL(\d+)/i)?.[1]),
+    psiTechDesc: facts.get('Psi Tech')?.split('—').slice(1).join('—').trim() ?? '',
+    tradeCodes: splitCommaList(facts.get('Trade Codes')),
+    backgroundSkills: splitCommaList(facts.get('Background Skills')),
+    sheetFacts,
+  };
+}
+
+function parseCareerHistorySection(lines) {
+  return parseMarkdownTable(lines).map((row) => {
+    const eventText = cleanMarkdownValue(row['Event/Mishap']);
+    const incidentMatch = eventText.match(/^([^:]+):\s*(.+)$/);
+    return {
+      term: Number.parseInt(row.Term, 10) || row.Term,
+      career: cleanMarkdownValue(row.Career),
+      spec: cleanMarkdownValue(row.Branch),
+      rank: Number.parseInt(row.Rank, 10) || 0,
+      title: cleanMarkdownValue(row.Title) === '—' ? null : cleanMarkdownValue(row.Title),
+      event: !eventText || eventText === '—' ? null : (incidentMatch?.[2] ?? eventText),
+      incidentType: incidentMatch?.[1] ?? null,
+      incidentRoll: null,
+      lifeEvents: [],
+      survived: !/^Mishap\b/i.test(eventText),
+    };
+  });
+}
+
+function parseBuildTranscriptSection(lines) {
+  const intro = dashMap(lines);
+  const sections = markdownSubsections(lines);
+  const terms = sections.map(({ title, body }, index) => {
+    const match = title.match(/^Term\s+(\d+):\s*(.+?)\s+\/\s+(.+)$/i);
+    const facts = dashMap(body);
+    const rankMatch = facts.get('Rank')?.match(/^(\d+)(?:\s+—\s+(.+))?$/);
+    const mishap = facts.get('Mishap');
+    const event = facts.get('Event');
+    const rows = parseMarkdownTable(body);
+    return {
+      T: match ? Number(match[1]) - 1 : index,
+      Career: cleanMarkdownValue(match?.[2] ?? ''),
+      Spec: cleanMarkdownValue(match?.[3] ?? ''),
+      Rnk: rankMatch ? Number(rankMatch[1]) : 0,
+      Title: rankMatch?.[2] ?? null,
+      S: !mishap,
+      mishap: mishap ? parseIncidentFact(mishap) : null,
+      event: event ? parseIncidentFact(event) : null,
+      steps: rows.map((row) => ({
+        stage: cleanMarkdownValue(row.Stage),
+        roll: cleanMarkdownValue(row.Roll) === '—' ? '' : cleanMarkdownValue(row.Roll),
+        result: cleanMarkdownValue(row.Result),
+        detail: cleanMarkdownValue(row.Detail) === '—' ? '' : cleanMarkdownValue(row.Detail),
+      })),
+    };
+  });
+  return {
+    terms,
+    transcriptStartingUpp: intro.get('Starting UPP') ?? '',
+    transcriptBackgroundSkills: intro.get('Background skills') ?? '',
+  };
+}
+
+function parseIncidentFact(text) {
+  const match = cleanMarkdownValue(text).match(/^(.+?)\s+—\s+(.+)$/);
+  return match ? { roll: match[1], label: match[2] } : { roll: null, label: cleanMarkdownValue(text) };
+}
+
+function careerPathFromHistory(history, terms) {
+  const source = history.length
+    ? history.map((row) => ({ career: row.career, spec: row.spec, rank: row.rank, title: row.title }))
+    : terms.map((term) => ({ career: term.Career, spec: term.Spec, rank: term.Rnk, title: term.Title }));
+  const byCareer = new Map();
+  for (const row of source) {
+    if (!row.career) continue;
+    const current = byCareer.get(row.career);
+    if (!current || Number(row.rank) >= Number(current.rank)) byCareer.set(row.career, row);
+  }
+  return [...byCareer.values()];
+}
+
+function parseCountedName(value) {
+  const text = cleanMarkdownValue(value);
+  const match = text.match(/^(.*?)\s+\(x(\d+)\)$/i);
+  return {
+    name: match ? match[1].trim() : text,
+    count: Math.max(1, Number.parseInt(match?.[2] ?? '1', 10) || 1),
+  };
+}
+
+function parseSkillLevel(value) {
+  const text = cleanMarkdownValue(value);
+  if (!text || text === '—' || /^untrained$/i.test(text)) return null;
+  const match = text.match(/-?\d+/);
+  return match ? Number(match[0]) : null;
+}
+
+function parseSignedNumber(value) {
+  const match = cleanMarkdownValue(value).match(/[+-]?\d+(?:\.\d+)?/);
+  return match ? Number(match[0]) : 0;
+}
+
+function parseOptionalNumber(value) {
+  const match = cleanMarkdownValue(value).match(/[+-]?\d+(?:\.\d+)?/);
+  return match ? Number(match[0]) : undefined;
+}
+
+function parseCredits(value) {
+  const match = cleanMarkdownValue(value).replace(/,/g, '').match(/[+-]?\d+/);
+  return match ? Number(match[0]) : 0;
+}
+
+function splitCommaList(value) {
+  return cleanMarkdownValue(value).split(',').map((item) => item.trim()).filter(Boolean);
+}
+
+function isNone(value) {
+  return /^none$/i.test(cleanMarkdownValue(value));
+}
+
+function averageParsedStats(stats) {
+  const values = CORE_STATS.map((stat) => stats[stat]).filter((value) => Number.isFinite(value));
+  return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
 }
 
 function normalizeCareerPlan(plan = [], terms = 3) {

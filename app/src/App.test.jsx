@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'react-dom/server';
-import App, { appStateFromSearch, buildSkillEntries, queryForActiveState } from './App.jsx';
+import App, { appStateFromSearch, buildSkillEntries, formatCharacterMarkdown, parseCharacterMarkdown, queryForActiveState } from './App.jsx';
 import { CharacterBuilder } from './CharacterBuilder.jsx';
+import { generateCharacter } from './generators/character.js';
 
 describe('App', () => {
   it('exports a React component', () => {
@@ -16,6 +17,7 @@ describe('App', () => {
     expect(markup).toContain('Character record');
     expect(markup).toContain('aria-label="Reroll"');
     expect(markup).toContain('aria-keyshortcuts="R"');
+    expect(markup).toContain('aria-label="Upload Markdown"');
     expect(markup).toContain('Play assets');
     expect(markup).toContain('Contacts');
     expect(markup).toContain('Enemies');
@@ -111,5 +113,37 @@ describe('App', () => {
     expect(params.get('race')).toBe('Aslan');
     expect(params.get('exp')).toBe('psion');
     expect(params.get('path').split('::')[0]).toBe('Agent:Law Enforcement');
+  });
+
+  it('exports sheet-only character markdown with the career transcript', () => {
+    const character = generateCharacter({ seed: 'markdown-export', terms: 2, personality: true });
+    const markdown = formatCharacterMarkdown(character);
+
+    expect(markdown).toContain('## Character Record');
+    expect(markdown).toContain('## Characteristics');
+    expect(markdown).toContain('## Career History');
+    expect(markdown).toContain('## Build Transcript');
+    expect(markdown).toContain('### Term 1:');
+    expect(markdown).not.toContain('## Bio');
+    expect(markdown).not.toContain('## Benefits');
+    expect(markdown).not.toContain('## Personality');
+  });
+
+  it('parses edited character markdown back into renderable sheet data', () => {
+    const character = generateCharacter({ seed: 'markdown-upload', terms: 2 });
+    const markdown = formatCharacterMarkdown(character)
+      .replace(/^# .+ \[/m, '# Uploaded Name [')
+      .replace(/^- Cash: .+$/m, '- Cash: 42 Cr.')
+      .replace(/^- Seed: .+$/m, '- Seed: uploaded-seed')
+      .replace(/\| Admin \| [^|]+ \|/, '| Admin | 2 |');
+
+    const parsed = parseCharacterMarkdown(markdown);
+
+    expect(parsed.name).toBe('Uploaded Name');
+    expect(parsed.cash).toBe(42);
+    expect(parsed.seed).toBe('uploaded-seed');
+    expect(parsed.skills.Admin).toBe(2);
+    expect(parsed.terms.length).toBe(character.terms.length);
+    expect(parsed.careerHistory.length).toBe(character.careerHistory.length);
   });
 });

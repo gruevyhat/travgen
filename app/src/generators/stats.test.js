@@ -32,6 +32,16 @@ describe('stats generator', () => {
     expect(formatCharacteristicValue(9)).toBe('9');
   });
 
+  it('uses single-character Traveller extended hex for high characteristics', () => {
+    const parsed = parseUpp('K79555~G');
+
+    expect(formatCharacteristicValue(16)).toBe('G');
+    expect(formatCharacteristicValue(19)).toBe('K');
+    expect(parsed.values).toMatchObject({ Str: 19, Dex: 7, End: 9, Int: 5, Edu: 5, Soc: 5 });
+    expect(parsed.psiValue).toBe(16);
+    expect(parsed.upp).toBe('K79555~G');
+  });
+
   it('adds psi when requested', () => {
     const stats = generateStats({ seed: 'bead1234', method: 'heroic', psi: 'science fantasy' });
 

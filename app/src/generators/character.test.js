@@ -3,10 +3,13 @@ import coreRules from '../data/coreRules.json';
 import structuredCareerIncidents from '../data/structuredCareerIncidents.json';
 import {
   CAREER_EXPANSIONS,
+  applyRaceStatModifiers,
   buildCombatTable,
+  buildCareers,
   careerCatalog,
   careerGroups,
   choiceBenefit,
+  createRaceProfile,
   applySkillOrStat,
   detectEventChoiceType,
   formatCharacterText,
@@ -16,9 +19,16 @@ import {
   normalizeSpecialtySkills,
   resolveAwardedSkill,
   getRawEventText,
+  qualify,
+  raceCareerAdvancementDm,
+  raceCashBenefitDm,
+  raceCareerQualificationDm,
+  rankRoll,
   resolveCareerEvent,
   resolveMishap,
 } from './character.js';
+import { ALIEN_RACE_NAMES } from './names.js';
+import { formatUpp } from './stats.js';
 
 function backgroundAwards(character) {
   const end = character.history.indexOf('TERM 0');
@@ -101,8 +111,75 @@ describe('character generator', () => {
 
     expect(character.name).toBe('Test Name');
     expect(character.gender).toBe('female');
+    expect(character.race).toBe('Human');
     expect(character.homeworld.name).toBe('Mars');
     expect(character.terms).toHaveLength(4);
+  });
+
+  it('records selected Traveller race separately from ethnicity', () => {
+    const character = generateCharacter({
+      seed: 'race1234',
+      race: 'Vargr',
+      ethnicity: 'american',
+      terms: 1,
+    });
+
+    expect(character.race).toBe('Vargr');
+    expect(character.identity.race).toBe('Vargr');
+    expect(character.ethnicity).toBe('american');
+    expect(character.skills['Melee (natural)']).toBe(0);
+    const [family, given] = character.name.split(', ');
+    expect(ALIEN_RACE_NAMES.Vargr.family).toContain(family);
+    expect(ALIEN_RACE_NAMES.Vargr.given).toContain(given);
+    expect(formatCharacterText(character)).toContain('Vargr (American)');
+  });
+
+  it('applies core race characteristic modifiers', () => {
+    const base = { Str: 7, Dex: 7, End: 7, Int: 7, Edu: 7, Soc: 7 };
+
+    expect(applyRaceStatModifiers(base, createRaceProfile('Aslan'))).toMatchObject({ Str: 9, Dex: 5 });
+    expect(applyRaceStatModifiers(base, createRaceProfile('Vargr'))).toMatchObject({ Str: 6, Dex: 8, End: 6 });
+    expect(applyRaceStatModifiers(base, createRaceProfile('Hiver'))).toMatchObject({ Int: 9, Dex: 5 });
+    expect(applyRaceStatModifiers(base, createRaceProfile('Uplifted Dolphin'))).toMatchObject({
+      Str: 11,
+      End: 9,
+      Int: 5,
+      Edu: 5,
+      Soc: 5,
+    });
+
+    expect(formatUpp(applyRaceStatModifiers(
+      { Str: 15, Dex: 7, End: 7, Int: 7, Edu: 7, Soc: 7 },
+      createRaceProfile('Uplifted Dolphin'),
+    ))).toBe('K79555');
+  });
+
+  it('applies race-specific naval career modifiers', () => {
+    const careers = buildCareers({ highGuard: true });
+    const navalPilot = careers['Naval Pilot']['Fighter Pilot'];
+    const stats = { Str: 7, Dex: 5, End: 7, Int: 7, Edu: 7, Soc: 7 };
+    const vargr = createRaceProfile('Vargr');
+    const hiver = createRaceProfile('Hiver');
+
+    const vargrQualification = qualify(fixedD6(4), stats, navalPilot, 'Naval Pilot', [], true, null, {
+      raceProfile: vargr,
+      spec: 'Fighter Pilot',
+    });
+    const hiverQualification = qualify(fixedD6(4), stats, navalPilot, 'Naval Pilot', [], true, null, {
+      raceProfile: hiver,
+      spec: 'Fighter Pilot',
+    });
+
+    expect(raceCareerQualificationDm(vargr, 'Naval Pilot', 'Fighter Pilot')).toBe(1);
+    expect(vargrQualification.success).toBe(true);
+    expect(hiverQualification.success).toBe(false);
+    expect(hiverQualification.reason).toContain('Hivers cannot choose');
+    expect(raceCareerQualificationDm(createRaceProfile('Zhodani'), 'Crewman', 'Imperial Navy')).toBe(1);
+    expect(raceCareerQualificationDm(createRaceProfile("K'kree"), 'Crewman', 'Imperial Navy')).toBe(-1);
+    expect(raceCareerQualificationDm(createRaceProfile('Uplifted Dolphin'), 'Navy', 'Flight')).toBe(2);
+    expect(raceCareerAdvancementDm(createRaceProfile('Aslan'), 'male', 'Naval Pilot', 'Fighter Pilot', ['Dex', 8])).toBe(1);
+    expect(raceCareerAdvancementDm(createRaceProfile('Aslan'), 'female', 'Crewman', 'Imperial Navy', ['Edu', 7])).toBe(1);
+    expect(raceCashBenefitDm(createRaceProfile('Aslan'), 'Crewman')).toBe(-1);
   });
 
   it('returns a structured core character result with no unresolved rules', () => {
@@ -219,7 +296,7 @@ describe('character generator', () => {
     expect(mishap.continueCareer).toBe(true);
   });
 
-  it('applies Book 04 psionic trauma from psion incidents', () => {
+  it('applies expanded Psion psionic trauma from psion incidents', () => {
     const stats = { Str: 7, Dex: 7, End: 7, Int: 7, Edu: 7, Soc: 7, Psi: 7 };
     const state = eventState({ career: 'Dedicated Psion Agency', spec: 'Research', skills: {} });
 
@@ -336,6 +413,20 @@ describe('character generator', () => {
     expect(resolveAwardedSkill(fixedD6(1), skills, 'Skill')).not.toBe('Skill');
   });
 
+  it('normalizes Psion Lore and Weapon skill awards', () => {
+    const stats = { Str: 7, Dex: 7, End: 7, Int: 7, Edu: 7, Soc: 7, Psi: 7 };
+    const skills = {};
+    const history = [];
+
+    expect(resolveAwardedSkill(fixedD6(1), skills, 'Lore (order)')).toBe('Lore');
+    const reward = rankRoll(fixedD6(1), stats, skills, 'Mystical Order', 'Bodyguard', 1, history);
+
+    expect(reward.applied).toMatchObject({ type: 'skill', name: 'Gun Combat (energy)', value: 1 });
+    expect(skills.Weapon).toBeUndefined();
+    expect(skills['Gun Combat (energy)']).toBe(1);
+    expect(history.join('\n')).not.toContain('Weapon is now');
+  });
+
   it('chooses an existing high-ranked skill for any-skill improvement text', () => {
     const stats = { Str: 7, Dex: 7, End: 7, Int: 7, Edu: 7, Soc: 7, Psi: 7 };
     const state = eventState({
@@ -401,7 +492,7 @@ describe('character generator', () => {
     expect(character.psionics.powers.length).toBeGreaterThan(0);
   });
 
-  it('uses the core Psion specialist table when Book 04 is not enabled', () => {
+  it('uses the core Psion specialist table when the expanded Psion book is not enabled', () => {
     const character = generateCharacter({
       seed: 'corepsionbt',
       terms: 1,
@@ -434,13 +525,13 @@ describe('character generator', () => {
 
     expect(basicTraining.roll).toMatch(/^1d6 = [1-6]$/);
     expect(basicTraining.detail).toContain('Dedicated Psion Agency basic training grants');
-    expect(basicTraining.detail).not.toContain('Book 04');
+    expect(basicTraining.detail).not.toMatch(/Book\s+04/);
     expect(basicTraining.result).toMatch(/(Awareness|Clairvoyance|Telekinesis|Telepathy|Teleportation|Special Psionic Talent) 0/);
     expect(basicTraining.result).not.toContain('Deception 0');
     expect(basicTraining.result).not.toContain('Streetwise 0');
   });
 
-  it('exposes the core Psion career by default and Book 04 branches when enabled', () => {
+  it('exposes the core Psion career by default and expanded Psion branches when enabled', () => {
     const coreCatalog = careerCatalog();
     const catalog = careerCatalog({ psion: true });
 

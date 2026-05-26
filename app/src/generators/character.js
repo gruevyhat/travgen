@@ -51,6 +51,14 @@ const SKILL_SPECIALTIES = {
   Trade: ['biologicals', 'civil engineering', 'hydroponics', 'polymers'],
 };
 const SCIENCE_SKILLS = ['Life Science', 'Social Science', 'Physical Science', 'Space Science'];
+const PSION_WEAPON_SKILL_OPTIONS = [
+  'Gun Combat (energy)',
+  'Gun Combat (slug)',
+  'Gun Combat (shotgun)',
+  'Melee (blade)',
+  'Melee (bludgeon)',
+  'Heavy Weapons (man portable)',
+];
 const PSION_BOOK04_CAREERS = new Set(Object.keys(PSION_BOOK04.careers));
 const PSION_BOOK04_SKILLS = new Set(BOOK04_PSION_SKILLS);
 const PSION_BOOK04_ENTRY_CAREER = 'Dedicated Psion Agency';
@@ -111,6 +119,29 @@ const RANDOM_SKILL_POOL = CORE_SKILLS.filter((skill) =>
   skill !== 'Science' && !PSION_BOOK04_SKILLS.has(skill) && !PSIONIC_TALENTS.includes(skill)
 );
 
+export const DEFAULT_RACE = 'Human';
+export const RANDOM_RACE = 'random';
+export const CHARACTER_RACES = [
+  { value: DEFAULT_RACE, label: 'Human', source: 'Traveller Core Rulebook' },
+  { value: 'Aslan', label: 'Aslan', source: 'Traveller Core Rulebook; High Guard' },
+  { value: 'Droyne', label: 'Droyne', source: 'Traveller Core Rulebook; High Guard' },
+  { value: 'Hiver', label: 'Hiver', source: 'Traveller Core Rulebook; High Guard' },
+  { value: "K'kree", label: "K'kree", source: 'Traveller Core Rulebook; High Guard' },
+  { value: 'Vargr', label: 'Vargr', source: 'Traveller Core Rulebook; High Guard' },
+  { value: 'Zhodani', label: 'Zhodani', source: 'Traveller Core Rulebook; High Guard' },
+  { value: 'Uplifted Ape', label: 'Uplifted Ape', source: 'Traveller Core Rulebook' },
+  { value: 'Uplifted Dolphin', label: 'Uplifted Dolphin', source: 'Traveller Core Rulebook; High Guard' },
+];
+
+const DROYNE_CASTES = ['Worker', 'Warrior', 'Drone', 'Technician', 'Sport', 'Leader'];
+const RACE_STAT_MODIFIERS = {
+  Aslan: { Str: 2, Dex: -2 },
+  Hiver: { Int: 2, Dex: -2 },
+  Vargr: { Dex: 1, Str: -1, End: -1 },
+  'Uplifted Ape': { Str: 2, End: 2, Dex: -2, Int: -2, Edu: -2, Soc: -2 },
+  'Uplifted Dolphin': { Str: 4, End: 2, Int: -2, Edu: -2, Soc: -2 },
+};
+
 export const CAREER_EXPANSIONS = [
   { key: 'psion', label: 'Psion' },
   { key: 'chthonianStars', label: 'Chthonian Stars' },
@@ -129,6 +160,94 @@ export const CAMPAIGN_MODES = [
   { value: 'chthonian', label: 'Chthonian Stars' },
 ];
 export { ETHNICITIES, GENDERS };
+
+export function normalizeCharacterRace(race, rng = null) {
+  const cleaned = String(race || DEFAULT_RACE).trim();
+  if (cleaned.toLowerCase() === RANDOM_RACE) {
+    return choice(rng ?? Math.random, CHARACTER_RACES).value;
+  }
+  const match = CHARACTER_RACES.find((entry) => entry.value.toLowerCase() === cleaned.toLowerCase());
+  return match?.value ?? DEFAULT_RACE;
+}
+
+export function characterRaceLabel(race) {
+  return CHARACTER_RACES.find((entry) => entry.value === race)?.label ?? DEFAULT_RACE;
+}
+
+export function createRaceProfile(race, gender = '', rng = null) {
+  const name = normalizeCharacterRace(race, rng);
+  const profile = {
+    name,
+    gender,
+    traits: [],
+    statModifiers: RACE_STAT_MODIFIERS[name] ?? {},
+    socialCharacteristic: 'Social Standing',
+    socialAbbreviation: 'Soc',
+    startingSkills: [],
+    notes: [],
+  };
+  if (name === 'Aslan') {
+    profile.traits.push('Natural Weapon (claw)');
+    profile.startingSkills.push(['Melee (natural)', 0]);
+    profile.notes.push('Territory is used in some Aslan social interactions.');
+  } else if (name === 'Droyne') {
+    const casteRoll = d6(rng ?? Math.random);
+    profile.casteRoll = casteRoll;
+    profile.caste = DROYNE_CASTES[casteRoll - 1] ?? 'Worker';
+    profile.socialCharacteristic = 'Caste';
+    profile.socialAbbreviation = 'Caste';
+    profile.traits.push('Flyer (winged)', 'Small');
+    if (profile.caste === 'Warrior') {
+      profile.traits = profile.traits.filter((trait) => trait !== 'Small');
+      profile.notes.push('Warrior caste Droyne are not Small.');
+    }
+    if (profile.caste === 'Leader') {
+      profile.statModifiers = { ...profile.statModifiers, Int: 2 };
+    }
+  } else if (name === 'Hiver') {
+    profile.traits.push('Infra-red vision');
+  } else if (name === "K'kree") {
+    profile.socialCharacteristic = 'Caste';
+    profile.socialAbbreviation = 'Caste';
+    profile.traits.push('Large');
+  } else if (name === 'Vargr') {
+    profile.socialCharacteristic = 'Charisma';
+    profile.socialAbbreviation = 'Cha';
+    profile.traits.push('Natural Weapon (bite)', 'Uplifted');
+    profile.startingSkills.push(['Melee (natural)', 0]);
+  } else if (name === 'Zhodani') {
+    profile.notes.push('Zhodani intendants and nobles are psionic.');
+  } else if (name === 'Uplifted Ape') {
+    profile.traits.push('Uplifted');
+  } else if (name === 'Uplifted Dolphin') {
+    profile.traits.push('Uplifted', 'Aquatic', 'No Fine Manipulators');
+  }
+  return profile;
+}
+
+export function applyRaceStatModifiers(stats, raceProfile, { method = 'normal', rng = null, fixed = false } = {}) {
+  const adjusted = { ...stats };
+  if (!raceProfile || raceProfile.name === DEFAULT_RACE || fixed) return adjusted;
+
+  if (method === 'normal') {
+    if (raceProfile.name === 'Droyne') {
+      if (raceProfile.caste !== 'Warrior') {
+        adjusted.Str = d6(rng ?? Math.random);
+        adjusted.End = d6(rng ?? Math.random);
+        adjusted.Dex = d6(rng ?? Math.random, 3);
+      }
+      adjusted.Soc = raceProfile.casteRoll ?? d6(rng ?? Math.random);
+    } else if (raceProfile.name === "K'kree") {
+      adjusted.Str = d6(rng ?? Math.random, 3);
+      adjusted.End = d6(rng ?? Math.random, 3);
+    }
+  }
+
+  for (const [stat, delta] of Object.entries(raceProfile.statModifiers ?? {})) {
+    adjusted[stat] = Math.max(0, (adjusted[stat] ?? 0) + delta);
+  }
+  return adjusted;
+}
 
 export function careerCatalog(expansions = {}) {
   const careers = buildCareers(expansions);
@@ -170,15 +289,17 @@ export function generateCharacter(options = {}) {
   const careers = buildCareers(expansions);
   const fallbackCareers = buildFallbackCareers(expansions);
   const gender = options.gender || choice(rng, GENDERS);
+  const raceProfile = createRaceProfile(options.race, gender, rng);
+  const race = raceProfile.name;
   const homeworld = generateHomeworld(rng, { campaignMode, requested: options.homeworld });
   const ethnicity = options.ethnicity || (
     expansions.chthonianStars
       ? choice(rng, coreRules.ethnicityGeneration.chthonianStars)
       : deriveEthnicity(homeworld.name)
   );
-  const name = options.name || generateName(rng, { ethnicity, gender });
+  const name = options.name || generateName(rng, { ethnicity, gender, race });
   const termsRequested = clampInt(options.terms, 1, 8, 3);
-  const stats = statsFromOptions(options, seed, rng);
+  const stats = statsFromOptions(options, seed, rng, raceProfile);
   const skills = {};
   const history = [`BACKGROUND`, ` Starting UPP: ${formatUpp(stats, options.psi ? stats.Psi : null)} [${averageCore(stats).toFixed(1)}]`];
   const terms = [];
@@ -212,6 +333,11 @@ export function generateCharacter(options = {}) {
     autoQualifyCareers: new Set(),
   };
 
+  for (const [skill, value] of raceProfile.startingSkills ?? []) {
+    gainSkill(skills, skill, value);
+    history.push(` Learned ${skill} ${skills[skill]} from ${race}.`);
+  }
+
   const backgroundSkillBudget = backgroundSkillCount(stats.Edu);
   const backgroundSkills = chooseBackgroundSkills(rng, homeworld, backgroundSkillBudget);
   learnSkills(skills, backgroundSkills);
@@ -232,7 +358,7 @@ export function generateCharacter(options = {}) {
     history.push(`TERM ${index}`);
     const requested = requestedPath[index];
     const requestedCareer = requested?.career ? resolveCareerForCatalog(requested.career, careers) : null;
-    if (requestedCareer && careers[requestedCareer] && canEnterCareer(requestedCareer, currentCareer, enteredCareers, pending)) {
+    if (requestedCareer && careers[requestedCareer] && canEnterCareer(requestedCareer, currentCareer, enteredCareers, pending, { raceProfile })) {
       currentCareer = requestedCareer;
       currentSpec = careers[currentCareer][requested.spec] ? requested.spec : choice(rng, Object.keys(careers[currentCareer]));
       newCareer = index === 0 || terms[index - 1].Career !== currentCareer;
@@ -241,17 +367,17 @@ export function generateCharacter(options = {}) {
       currentSpec = terms[index - 1].Spec;
     } else if (pending.forceCareer) {
       const forcedCareer = resolveCareerForCatalog(pending.forceCareer, careers);
-      if (forcedCareer && careers[forcedCareer] && canEnterCareer(forcedCareer, currentCareer, enteredCareers, pending)) {
+      if (forcedCareer && careers[forcedCareer] && canEnterCareer(forcedCareer, currentCareer, enteredCareers, pending, { raceProfile })) {
         currentCareer = forcedCareer;
         currentSpec = choice(rng, Object.keys(careers[currentCareer]));
         pending.forceCareer = null;
         newCareer = true;
       } else {
-        [currentCareer, currentSpec] = pickCareer(rng, careers, stats, enteredCareers, currentCareer, pending, skills, index);
+        [currentCareer, currentSpec] = pickCareer(rng, careers, stats, enteredCareers, currentCareer, pending, skills, index, { raceProfile });
         newCareer = true;
       }
     } else {
-      [currentCareer, currentSpec] = pickCareer(rng, careers, stats, enteredCareers, currentCareer, pending, skills, index);
+      [currentCareer, currentSpec] = pickCareer(rng, careers, stats, enteredCareers, currentCareer, pending, skills, index, { raceProfile });
       newCareer = true;
     }
     if (!currentSpec) {
@@ -272,6 +398,9 @@ export function generateCharacter(options = {}) {
       age: gameData.STARTING_AGE + (index * 4),
       skills,
       termIndex: index,
+      raceProfile,
+      gender,
+      spec: currentSpec,
     });
     term.Q = term.Qualification.success;
     term.steps.push({
@@ -429,7 +558,9 @@ export function generateCharacter(options = {}) {
         }
         history.push(` Automatically advanced from event ${term.event.roll}.`);
       }
-      const advancement = rollCheck(rng, stats, table.Adv, term.event.advancementDm ?? 0);
+      const eventAdvancementDm = term.event.advancementDm ?? 0;
+      const raceAdvancementDm = raceCareerAdvancementDm(raceProfile, gender, currentCareer, currentSpec, table.Adv);
+      const advancement = rollCheck(rng, stats, table.Adv, eventAdvancementDm + raceAdvancementDm);
       term.Advancement = advancement;
       term.AdvancementRoll = advancement.natural;
       term.A = advancement.success;
@@ -437,7 +568,7 @@ export function generateCharacter(options = {}) {
         stage: 'Advancement',
         roll: formatCheckRoll(advancement),
         result: term.A ? 'Advanced' : 'No advancement',
-        detail: `${formatTarget(table.Adv)}${term.event.advancementDm ? `, event DM ${signed(term.event.advancementDm)}` : ''}`,
+        detail: `${formatTarget(table.Adv)}${eventAdvancementDm ? `, event DM ${signed(eventAdvancementDm)}` : ''}${raceAdvancementDm ? `, race DM ${signed(raceAdvancementDm)}` : ''}`,
       });
       if (term.A) {
         term.SR += 1;
@@ -475,6 +606,8 @@ export function generateCharacter(options = {}) {
     if (leavingCareer) {
       const mustered = musterOutCareer(rng, stats, skills, currentSegment, benefits, equipment, {
         cashRolls,
+        raceProfile,
+        gender,
         getCashRolls: () => cashRolls,
         addCashRoll: () => { cashRolls += 1; },
         addCredits: (amount) => { credits += amount; },
@@ -541,9 +674,11 @@ export function generateCharacter(options = {}) {
 
   return {
     seed,
-    identity: { name, gender, ethnicity },
+    identity: { name, gender, race, ethnicity },
     name,
     gender,
+    race,
+    raceProfile,
     ethnicity,
     campaignMode,
     homeworld,
@@ -634,7 +769,7 @@ function buildFallbackCareers(expansions) {
   return fallback;
 }
 
-function statsFromOptions(options, seed, rng) {
+function statsFromOptions(options, seed, rng, raceProfile = null) {
   const method = options.method || 'normal';
   const psi = options.psi || '';
   if (options.upp) {
@@ -645,7 +780,10 @@ function statsFromOptions(options, seed, rng) {
     };
   }
   const generated = generateStats({ method, psi, seed });
-  return { ...generated.values, Psi: generated.psiValue };
+  return {
+    ...applyRaceStatModifiers(generated.values, raceProfile, { method, rng }),
+    Psi: generated.psiValue,
+  };
 }
 
 function backgroundSkillCount(education) {
@@ -664,8 +802,9 @@ function chooseBackgroundSkills(rng, homeworld, count) {
   return [...homeworldSkills, ...extras];
 }
 
-function canEnterCareer(career, currentCareer, enteredCareers, pending = null) {
+function canEnterCareer(career, currentCareer, enteredCareers, pending = null, context = {}) {
   if (pending?.blockedCareers?.has(career)) return false;
+  if (raceCareerBlockReason(context.raceProfile, career)) return false;
   if (career === currentCareer || career === 'Drifter') return true;
   return !enteredCareers.includes(career);
 }
@@ -709,10 +848,53 @@ function shouldAttemptCommission(stats, advancementTable) {
   return commissionScore >= advancementScore - 2;
 }
 
-function pickCareer(rng, careers, stats, enteredCareers, currentCareer, pending = null, skills = {}, termIndex = 0) {
+function raceCareerBlockReason(raceProfile, career) {
+  if (raceProfile?.name === 'Hiver' && career === 'Naval Pilot') {
+    return 'Hivers cannot choose the Pilot career';
+  }
+  return null;
+}
+
+function raceCareerQualificationDm(raceProfile, career, spec = '') {
+  const race = raceProfile?.name;
+  if (!race) return 0;
+  if (race === 'Droyne' && (spec === 'Support' || career === 'Engineer' || career === 'Naval Engineer')) return 1;
+  if (race === 'Hiver' && career === 'Naval Intelligence') return 2;
+  if (race === "K'kree" && isNavalCareer(career)) return -1;
+  if (race === 'Vargr' && isFlightPilotOrGunnerPath(career, spec)) return 1;
+  if (race === 'Zhodani' && isNavalCareer(career)) return 1;
+  if (race === 'Uplifted Dolphin' && isFlightCareer(career, spec)) return 2;
+  return 0;
+}
+
+function raceCareerAdvancementDm(raceProfile, gender, career, spec, advancementTable) {
+  if (raceProfile?.name !== 'Aslan' || !isNavalCareer(career)) return 0;
+  const stat = advancementTable?.[0];
+  if (gender === 'male' && PHYSICAL_STATS.includes(stat)) return 1;
+  if (gender === 'female' && ['Int', 'Edu', 'Soc'].includes(stat)) return 1;
+  return 0;
+}
+
+function raceCashBenefitDm(raceProfile, career) {
+  return raceProfile?.name === 'Aslan' && isNavalCareer(career) ? -1 : 0;
+}
+
+function isNavalCareer(career) {
+  return ['Navy', 'Navy Officer', 'Crewman', 'Gunnery', 'Naval Pilot', 'Flight Crew', 'Naval Intelligence'].includes(career);
+}
+
+function isFlightCareer(career, spec = '') {
+  return career === 'Flight Crew' || career === 'Naval Pilot' || spec === 'Flight' || /Pilot/i.test(career) || /Pilot/i.test(spec);
+}
+
+function isFlightPilotOrGunnerPath(career, spec = '') {
+  return isFlightCareer(career, spec) || career === 'Gunnery' || /Gunnery|Gunner/i.test(spec);
+}
+
+function pickCareer(rng, careers, stats, enteredCareers, currentCareer, pending = null, skills = {}, termIndex = 0, context = {}) {
   const ranked = [];
   for (const [career, specs] of Object.entries(careers)) {
-    if (!canEnterCareer(career, currentCareer, enteredCareers, pending) || career.endsWith('Officer')) continue;
+    if (!canEnterCareer(career, currentCareer, enteredCareers, pending, context) || career.endsWith('Officer')) continue;
     if (!careerPrerequisiteMet(career, skills)) continue;
     for (const [spec, table] of Object.entries(specs)) {
       const score = Object.values(table).reduce((total, [stat, target]) => {
@@ -724,7 +906,8 @@ function pickCareer(rng, careers, stats, enteredCareers, currentCareer, pending 
       const rule = psionCareerRule(career);
       const age = gameData.STARTING_AGE + (termIndex * 4);
       const ageScore = rule?.agePenalty && age >= rule.agePenalty.min ? rule.agePenalty.dm : 0;
-      ranked.push([score + ageScore, career, spec]);
+      const raceScore = raceCareerQualificationDm(context.raceProfile, career, spec);
+      ranked.push([score + ageScore + raceScore, career, spec]);
     }
   }
   ranked.sort((a, b) => b[0] - a[0]);
@@ -734,6 +917,19 @@ function pickCareer(rng, careers, stats, enteredCareers, currentCareer, pending 
 
 function qualify(rng, stats, table, career, enteredCareers, newCareer, pending = null, context = {}) {
   if (!table.Qual?.[1] || !newCareer) return { success: true, reason: 'continuing current career' };
+  const blockedByRace = raceCareerBlockReason(context.raceProfile, career);
+  if (blockedByRace) {
+    if (pending) pending.nextQualificationDm = 0;
+    return {
+      natural: null,
+      total: null,
+      success: false,
+      stat: table.Qual[0],
+      target: table.Qual[1],
+      mods: 0,
+      reason: blockedByRace,
+    };
+  }
   if (pendingAutoQualifies(pending, career)) {
     pending.nextQualificationDm = 0;
     return { success: true, reason: 'automatic qualification from prior event' };
@@ -783,10 +979,12 @@ function qualify(rng, stats, table, career, enteredCareers, newCareer, pending =
       mods: mod,
       stat: table.Qual[0],
       target: table.Qual[1],
-      reason: 'Book 04 psion qualification',
+      reason: 'Psion qualification',
     };
   }
-  const mod = -previousCareerCount(enteredCareers, career) + (pending?.nextQualificationDm ?? 0);
+  const mod = -previousCareerCount(enteredCareers, career)
+    + (pending?.nextQualificationDm ?? 0)
+    + raceCareerQualificationDm(context.raceProfile, career, context.spec);
   if (pending) pending.nextQualificationDm = 0;
   const result = rollCheck(rng, stats, table.Qual, mod);
   return { ...result, mods: mod, stat: table.Qual[0], target: table.Qual[1] };
@@ -2493,10 +2691,12 @@ function musterOutCareer(rng, stats, skills, segment, benefits, equipment, cashS
   for (let index = 0; index < rollCount; index += 1) {
     const useCash = (cashState.getCashRolls?.() ?? cashState.cashRolls) < 3 && rng() < 0.5;
     const eventDm = !useCash && remainingBenefitDm > 0 ? remainingBenefitDm : 0;
-    const dm = (segment.highestRank >= 5 && !useCash ? 1 : 0) + eventDm;
+    const dm = (segment.highestRank >= 5 && !useCash ? 1 : 0)
+      + eventDm
+      + (useCash ? raceCashBenefitDm(cashState.raceProfile, segment.career) : 0);
     if (eventDm > 0) remainingBenefitDm = 0;
     const natural = d6(rng);
-    const roll = Math.min(7, natural + dm);
+    const roll = Math.max(1, Math.min(7, natural + dm));
     if (useCash) {
       cashState.addCashRoll();
       const amount = choiceCredit(segment.career, roll);
@@ -2704,6 +2904,7 @@ function normalizeSkillName(text) {
     .replace(/^any\s+/i, '')
     .replace(/'+$/g, '')
     .trim();
+  if (/^Lore\s*\(\s*order\s*\)$/i.test(cleaned)) return 'Lore';
   const statMap = {
     Strength: 'Str',
     Dexterity: 'Dex',
@@ -2716,10 +2917,25 @@ function normalizeSkillName(text) {
   return statMap[cleaned] ?? cleaned;
 }
 
+function displaySkillName(name) {
+  return normalizeSkillName(name);
+}
+
+function displaySkillEntries(skills) {
+  const display = new Map();
+  for (const [name, value] of Object.entries(skills)) {
+    const displayName = displaySkillName(name);
+    const current = display.get(displayName);
+    display.set(displayName, current === undefined ? value : Math.max(current, value));
+  }
+  return [...display.entries()].sort(([a], [b]) => a.localeCompare(b));
+}
+
 function resolveAwardedSkill(rng, skills, rawSkill) {
   const openChoice = resolveOpenSkillChoice(rng, skills, rawSkill);
   if (openChoice) return openChoice;
   const cleaned = normalizeSkillName(rawSkill);
+  if (/^Weapon$/i.test(cleaned)) return choice(rng, PSION_WEAPON_SKILL_OPTIONS);
   const psionicTalent = resolvePsionicTalentAward(rng, skills, rawSkill, cleaned);
   if (psionicTalent) return psionicTalent;
   const scienceSkill = resolveScienceSkill(rng, skills, rawSkill, cleaned);
@@ -3151,7 +3367,7 @@ function buildResume({ terms, skills, benefits, equipment, contacts, enemies, aw
     mishaps,
     lifeEvents,
     incidents: [...events, ...mishaps],
-    skillsGained: Object.entries(skills).map(([skill, value]) => `${skill} ${value}`).sort(),
+    skillsGained: displaySkillEntries(skills).map(([skill, value]) => `${skill} ${value}`).sort(),
     awards,
     benefits,
     contacts,
@@ -3340,7 +3556,10 @@ function clampInt(value, min, max, fallback) {
 }
 
 export function formatCharacterText(character) {
-  const skills = Object.entries(character.skills).map(([skill, value]) => `${skill} ${value}`).join(', ');
+  const raceText = character.race
+    ? `${character.race}${character.raceProfile?.caste ? ` ${character.raceProfile.caste}` : ''}${character.ethnicity && character.ethnicity !== 'traveller' && character.ethnicity.toLowerCase() !== character.race.toLowerCase() ? ` (${titleCase(character.ethnicity)})` : ''}`
+    : titleCase(character.ethnicity);
+  const skills = displaySkillEntries(character.skills).map(([skill, value]) => `${skill} ${value}`).join(', ');
   const path = character.careerPath.map((item) => `${item.career} (${item.spec}) [Rank ${item.rank}]`).join(', ');
   const nonCashBenefits = character.benefits.filter((b) => b.type !== 'cash');
   const benefitCounts = nonCashBenefits.reduce((m, b) => { const n = b.name ?? b; m.set(n, (m.get(n) || 0) + 1); return m; }, new Map());
@@ -3361,7 +3580,7 @@ export function formatCharacterText(character) {
     ? '\n' + character.spacecraft.map((s) => `Spacecraft: ${s.name} (${s.type}) — ${s.ownershipType}`).join('\n')
     : '';
   return `${character.name}
-${titleCase(character.gender)} ${character.homeworld.name} (${titleCase(character.ethnicity)}), age ${character.age}
+${titleCase(character.gender)} ${raceText} from ${character.homeworld.name}, age ${character.age}
 UPP: ${character.upp} [${character.average.toFixed(1)}]
 Bio: ${character.bio.replace(/\n\n/g, ' ')}
 Skills: ${skills}
@@ -3421,6 +3640,9 @@ export {
   resolveAwardedSkill,
   applySkillOrStat,
   rollCheck,
+  raceCareerQualificationDm,
+  raceCareerAdvancementDm,
+  raceCashBenefitDm,
   shouldAttemptCommission,
   resolveMishap,
   resolveCareerEvent,
@@ -3437,6 +3659,8 @@ export {
   buildPsionics,
   buildResume,
   buildCharacterBio,
+  displaySkillName,
+  displaySkillEntries,
   calculatePension,
   purchaseCareerKit,
   purchaseCombatWeapon,

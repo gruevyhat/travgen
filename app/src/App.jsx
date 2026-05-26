@@ -4,18 +4,21 @@ import { titleCase } from './generators/helpers.js';
 import { formatCharacteristicValue, modifier, PSI_OPTIONS, STAT_METHODS } from './generators/stats.js';
 import {
   CAREER_EXPANSIONS,
-  BOOK04_SKILL_LIST,
   CAMPAIGN_MODES,
+  CHARACTER_RACES,
   CORE_SKILLS,
+  DEFAULT_RACE,
   ETHNICITIES,
   GENDERS,
+  RANDOM_RACE,
   WORLDS,
   careerCatalog,
+  displaySkillEntries,
   generateCharacter,
   rankTitle,
 } from './generators/character.js';
 import coreRulesData from './data/coreRules.json';
-import { generateWorld } from './generators/world.js';
+import { formatTechLevel, generateWorld } from './generators/world.js';
 import { generateStandaloneSpaceship, STANDALONE_SHIP_TYPES } from './generators/spacecraft.js';
 import { generateAdventure } from './generators/adventure.js';
 import { CharacterBuilder } from './CharacterBuilder.jsx';
@@ -42,6 +45,7 @@ const DEFAULT_CHARACTER_FORM = {
   terms: 3,
   name: '',
   gender: '',
+  race: DEFAULT_RACE,
   ethnicity: '',
   homeworld: '',
   campaignMode: 'standard',
@@ -106,6 +110,7 @@ export function appStateFromSearch(search = currentSearch()) {
     terms,
     name: params.get('name') ?? DEFAULT_CHARACTER_FORM.name,
     gender: params.get('gender') ?? DEFAULT_CHARACTER_FORM.gender,
+    race: params.get('race') ?? DEFAULT_CHARACTER_FORM.race,
     ethnicity: params.get('ethnicity') ?? DEFAULT_CHARACTER_FORM.ethnicity,
     homeworld: params.get('homeworld') ?? DEFAULT_CHARACTER_FORM.homeworld,
     campaignMode: params.get('campaign') ?? DEFAULT_CHARACTER_FORM.campaignMode,
@@ -158,6 +163,7 @@ export function queryForActiveState(active, forms, generated = {}) {
     if (parseTerms(form.terms) !== DEFAULT_CHARACTER_FORM.terms) params.set('terms', String(parseTerms(form.terms)));
     if (form.name) params.set('name', form.name);
     if (form.gender) params.set('gender', form.gender);
+    if (form.race && form.race !== DEFAULT_CHARACTER_FORM.race) params.set('race', form.race);
     if (form.ethnicity) params.set('ethnicity', form.ethnicity);
     if (form.homeworld) params.set('homeworld', form.homeworld);
     if (form.campaignMode !== DEFAULT_CHARACTER_FORM.campaignMode) params.set('campaign', form.campaignMode);
@@ -659,6 +665,7 @@ function CharacterForm({ form, setForm }) {
         <div className={styles.controlGrid}>
           <Input label="Name" value={form.name} placeholder="Auto-generate" onChange={(name) => set({ name })} />
           <Select label="Gender" value={form.gender} onChange={(gender) => set({ gender })} options={[['', 'Random'], ...GENDERS.map((v) => [v, v])]} />
+          <Select label="Race" value={form.race} onChange={(race) => set({ race })} options={[[RANDOM_RACE, 'Random'], ...CHARACTER_RACES.map((race) => [race.value, race.label])]} />
           {form.expansions.chthonianStars ? (
             <Select label="Ethnicity" value={form.ethnicity} onChange={(ethnicity) => set({ ethnicity })} options={[['', 'Random'], ...ETHNICITIES.map((v) => [v, v])]} />
           ) : null}
@@ -811,7 +818,7 @@ function WorldOutput({ world }) {
             <div><dt>Population</dt><dd>{world.populationDesc}</dd></div>
             <div><dt>Government</dt><dd>{world.governmentDesc}</dd></div>
             <div><dt>Law Level</dt><dd>{world.lawDesc} ({world.law})</dd></div>
-            <div><dt>Tech Level</dt><dd>TL{world.techLevel}</dd></div>
+            <div><dt>Tech Level</dt><dd>{formatTechLevel(world.techLevel)}</dd></div>
             <div><dt>Psi Tech</dt><dd>PTL{world.psiTechLevel} — {world.psiTechDesc}</dd></div>
             <div><dt>Trade Codes</dt><dd>{world.tradeCodes.join(', ')}</dd></div>
             <div><dt>Background Skills</dt><dd>{world.backgroundSkills.join(', ')}</dd></div>
@@ -986,6 +993,23 @@ function statHealthClass(name, health) {
   return '';
 }
 
+function formatCharacterIdentity(character) {
+  const race = character.race ?? '';
+  const ethnicity = character.ethnicity ?? '';
+  const raceText = character.raceProfile?.caste ? `${race} ${character.raceProfile.caste}` : (race || titleCase(ethnicity));
+  const ethnicityText = race && ethnicity && ethnicity !== 'traveller' && ethnicity.toLowerCase() !== race.toLowerCase()
+    ? ` (${titleCase(ethnicity)})`
+    : '';
+  return `${titleCase(character.gender)} ${raceText}${ethnicityText}, age ${character.age}`;
+}
+
+function statLabelForCharacter(name, character) {
+  if (name === 'Soc' && character.raceProfile?.socialAbbreviation) {
+    return character.raceProfile.socialAbbreviation;
+  }
+  return name;
+}
+
 function CharacterHeader({ character, onRoll, health, onHealthChange, psiStrength, onPsiStrengthChange }) {
   const [damageInput, setDamageInput] = useState('');
   const [psiInput, setPsiInput] = useState('');
@@ -1095,7 +1119,7 @@ function CharacterHeader({ character, onRoll, health, onHealthChange, psiStrengt
         </div>
       </div>
       <p className={styles.headerSubtitle}>
-        {titleCase(character.gender)} {titleCase(character.ethnicity)}, age {character.age}
+        {formatCharacterIdentity(character)}
         {roleText ? ` · ${roleText}` : ''}
       </p>
       <div className={styles.statStrip}>
@@ -1112,8 +1136,8 @@ function CharacterHeader({ character, onRoll, health, onHealthChange, psiStrengt
               onClick={() => onRoll(name, currentMod)}
               onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onRoll(name, currentMod)}
             >
-              <span className={styles.statLabel}>{name}</span>
-              <span className={styles.statValue}>{value.toString(16).toUpperCase()}</span>
+              <span className={styles.statLabel}>{statLabelForCharacter(name, character)}</span>
+              <span className={styles.statValue}>{formatCharacteristicValue(value)}</span>
               {health && PHYSICAL_STATS.includes(name) && (
                 <span className={styles.statCurrentValue}>{formatCharacteristicValue(currentValue)}/{formatCharacteristicValue(value)}</span>
               )}
@@ -1222,19 +1246,19 @@ function Metric({ label, value, mono = false }) {
 }
 
 export function buildSkillEntries(skills, { psionBookEnabled = false } = {}) {
-  const extraBases = Object.keys(skills)
+  void psionBookEnabled;
+  const displaySkills = Object.fromEntries(displaySkillEntries(skills));
+  const extraBases = Object.keys(displaySkills)
     .map((name) => name.replace(/\s*\(.+\)$/, ''))
     .filter((base) => !CORE_SKILLS.includes(base))
-    .filter((base) => !BOOK04_SKILL_LIST.includes(base))
     .sort((a, b) => a.localeCompare(b));
-  const book04Bases = psionBookEnabled ? BOOK04_SKILL_LIST : [];
-  const bases = [...CORE_SKILLS, ...book04Bases, ...new Set(extraBases)];
+  const bases = [...CORE_SKILLS, ...new Set(extraBases)];
   return bases.map((base) => {
-    const specs = Object.entries(skills)
+    const specs = Object.entries(displaySkills)
       .filter(([name]) => name.startsWith(`${base} (`))
       .filter(([, level]) => level > 0)
       .sort(([a], [b]) => a.localeCompare(b));
-    const baseLevel = base in skills ? skills[base] : specs.length > 0 ? 0 : null;
+    const baseLevel = base in displaySkills ? displaySkills[base] : specs.length > 0 ? 0 : null;
     return { base, level: baseLevel, absent: baseLevel === null, specs };
   });
 }
@@ -1349,7 +1373,7 @@ function HomeworldSection({ homeworld }) {
             <div><dt>Population</dt><dd>{homeworld.populationDesc}</dd></div>
             <div><dt>Government</dt><dd>{homeworld.governmentDesc}</dd></div>
             <div><dt>Law Level</dt><dd>{homeworld.lawDesc} ({homeworld.law})</dd></div>
-            <div><dt>Tech Level</dt><dd>TL{homeworld.techLevel}</dd></div>
+            <div><dt>Tech Level</dt><dd>{formatTechLevel(homeworld.techLevel)}</dd></div>
             {homeworld.psiTechLevel != null && (
               <div><dt>Psi Tech</dt><dd>PTL{homeworld.psiTechLevel} — {homeworld.psiTechDesc}</dd></div>
             )}
@@ -1709,7 +1733,7 @@ function formatWorldMarkdown(world) {
 - Population: ${world.populationDesc}
 - Government: ${world.governmentDesc}
 - Law Level: ${world.lawDesc} (${world.law})
-- Tech Level: TL${world.techLevel}
+- Tech Level: ${formatTechLevel(world.techLevel)}
 - Psi Tech: PTL${world.psiTechLevel} — ${world.psiTechDesc}
 - Trade Codes: ${world.tradeCodes.join(', ')}
 - Background Skills: ${world.backgroundSkills.join(', ')}
@@ -1741,7 +1765,16 @@ ${adventure.twist}
 }
 
 function formatCharacterMarkdown(character, showHistory) {
-  const skills = Object.entries(character.skills)
+  const raceText = character.raceProfile?.caste
+    ? `${character.race ?? 'Human'} (${character.raceProfile.caste} caste)`
+    : (character.race ?? 'Human');
+  const raceTraitsLine = character.raceProfile?.traits?.length
+    ? `- Race Traits: ${character.raceProfile.traits.join(', ')}\n`
+    : '';
+  const ethnicityLine = character.ethnicity && character.ethnicity !== 'traveller'
+    ? `- Ethnicity: ${character.ethnicity}\n`
+    : '';
+  const skills = displaySkillEntries(character.skills)
     .map(([skill, value]) => `- ${skill} ${value}`)
     .join('\n');
   const benefits = [
@@ -1767,8 +1800,8 @@ function formatCharacterMarkdown(character, showHistory) {
   return `# ${character.name}
 
 - Gender: ${character.gender}
-- Ethnicity: ${character.ethnicity}
-- Homeworld: ${character.homeworld.summary}
+- Race: ${raceText}
+${raceTraitsLine}${ethnicityLine}- Homeworld: ${character.homeworld.summary}
 - Age: ${character.age}
 - UPP: ${character.upp} [${character.average.toFixed(1)}]
 - Seed: ${character.seed}

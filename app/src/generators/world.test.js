@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generateWorld } from './world.js';
+import { formatTechLevel, generateWorld, techLevelDescription } from './world.js';
 
 describe('world generator', () => {
   it('keeps generated UWPs in fixed-width extended hex form', () => {
@@ -27,5 +27,13 @@ describe('world generator', () => {
     expect(world.psiTechLevel).toBeLessThanOrEqual(16);
     expect(world.psiTechDesc).toBeTruthy();
     expect(again.psiTechLevel).toBe(world.psiTechLevel);
+  });
+
+  it('labels standard tech levels with compact Traveller eras', () => {
+    const world = generateWorld({ seed: 'tech-desc-world' });
+
+    expect(techLevelDescription(10)).toBe('Early Stellar');
+    expect(formatTechLevel(10)).toBe('TL10 — Early Stellar');
+    expect(world.techLevelDesc).toBe(techLevelDescription(world.techLevel));
   });
 });

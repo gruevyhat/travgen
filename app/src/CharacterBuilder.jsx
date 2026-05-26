@@ -3,7 +3,8 @@ import styles from './App.module.css';
 import bStyles from './CharacterBuilder.module.css';
 import { rollStat, rollPsiValue, formatCharacteristicValue, formatUpp, modifier, STAT_METHODS, PSI_OPTIONS } from './generators/stats.js';
 import {
-  CAREER_EXPANSIONS, CAMPAIGN_MODES, WORLDS, ETHNICITIES, GENDERS,
+  CAREER_EXPANSIONS, CAMPAIGN_MODES, WORLDS, GENDERS,
+  CHARACTER_RACES, DEFAULT_RACE, RANDOM_RACE,
   careerCatalog, careerGroups, isPsionicCareer, rankTitle,
   buildCareers, buildFallbackCareers, generateHomeworld,
   backgroundSkillCount, chooseBackgroundSkills,
@@ -20,8 +21,11 @@ import {
   summarizeCareerPath, averageCore, formatCheckRoll, formatTarget,
   availableSkillTables, skillRollOnTable, musterOutRollCount,
   getRawEventText, detectEventChoiceType, extractSkillOptions,
+  applyRaceStatModifiers, createRaceProfile, normalizeCharacterRace,
+  raceCareerAdvancementDm, raceCashBenefitDm, displaySkillEntries,
 } from './generators/character.js';
 import { generateSpacecraft } from './generators/spacecraft.js';
+import { formatTechLevel } from './generators/world.js';
 import { learnSkills } from './generators/helpers.js';
 import { generateName } from './generators/names.js';
 import { d6 } from './generators/dice.js';
@@ -48,7 +52,7 @@ function restoreAcc(snapshot, original) {
 }
 
 const DEFAULT_OPTIONS = {
-  name: '', gender: '', homeworld: '', campaignMode: 'standard',
+  name: '', gender: '', race: DEFAULT_RACE, homeworld: '', campaignMode: 'standard',
   method: 'normal', psi: 'traditional', terms: '3', personality: true,
   expansions: {
     psion: false, chthonianStars: false, dilettante: false, agent: false,
@@ -70,21 +74,28 @@ function randomGender(rng) {
 
 function makeAcc(options) {
   const rng = () => Math.random();
+  const raceProfile = createRaceProfile(options.race, options.gender, rng);
+  const resolvedOptions = { ...options, race: raceProfile.name };
   const maxTerms = Math.max(1, Math.min(8, parseInt(options.terms, 10) || 3));
-  const careers = buildCareers(options.expansions ?? {});
-  const fallbackCareers = buildFallbackCareers(options.expansions ?? {});
-  const hw = generateHomeworld(rng, { campaignMode: options.campaignMode, requested: options.homeworld || undefined });
+  const careers = buildCareers(resolvedOptions.expansions ?? {});
+  const fallbackCareers = buildFallbackCareers(resolvedOptions.expansions ?? {});
+  const hw = generateHomeworld(rng, { campaignMode: resolvedOptions.campaignMode, requested: resolvedOptions.homeworld || undefined });
   const budget = backgroundSkillCount(7);
   const backgroundSkillsList = chooseBackgroundSkills(rng, hw, budget);
   const skills = {};
   const history = ['BACKGROUND', ` Starting UPP: (pending roll)`];
+  for (const [skill, value] of raceProfile.startingSkills ?? []) {
+    learnSkills(skills, [[skill, value]]);
+    history.push(` Learned ${skill} ${skills[skill]} from ${raceProfile.name}.`);
+  }
   learnSkills(skills, backgroundSkillsList);
   for (const [skill, value, source] of backgroundSkillsList) {
     history.push(` Learned ${skill} ${value} from ${source}.`);
   }
   return {
     rng,
-    options,
+    options: resolvedOptions,
+    raceProfile,
     maxTerms,
     careers,
     fallbackCareers,
@@ -176,6 +187,7 @@ export function CharacterBuilder({ onViewCharacter }) {
     const newAcc = makeAcc(opts);
     acc.current = newAcc;
     const stats = Object.fromEntries(STAT_NAMES.map((s) => [s, rollStat(newAcc.rng, opts.method)]));
+    Object.assign(stats, applyRaceStatModifiers(stats, newAcc.raceProfile, { method: opts.method, rng: newAcc.rng }));
     stats.Psi = rollPsiValue(newAcc.rng, opts.method, opts.psi, stats);
     setRolledStats(stats);
     setPhase('stats');
@@ -185,6 +197,7 @@ export function CharacterBuilder({ onViewCharacter }) {
   function handleRerollAll() {
     const a = acc.current;
     const newStats = Object.fromEntries(STAT_NAMES.map((s) => [s, rollStat(a.rng, a.options.method)]));
+    Object.assign(newStats, applyRaceStatModifiers(newStats, a.raceProfile, { method: a.options.method, rng: a.rng }));
     newStats.Psi = rollPsiValue(a.rng, a.options.method, a.options.psi, newStats);
     setRolledStats(newStats);
   }
@@ -198,8 +211,10 @@ export function CharacterBuilder({ onViewCharacter }) {
     const a = acc.current;
     a.stats = { ...rolledStats };
     const gender = a.options.gender || randomGender(a.rng);
-    const name = a.options.name || generateName(a.rng, { gender });
-    a.options = { ...a.options, name, gender };
+    const race = a.raceProfile?.name ?? normalizeCharacterRace(a.options.race, a.rng);
+    const name = a.options.name || generateName(a.rng, { gender, race });
+    a.options = { ...a.options, name, gender, race };
+    if (a.raceProfile) a.raceProfile.gender = gender;
     a.history[1] = ` Starting UPP: ${formatUpp(a.stats, a.options.psi ? a.stats.Psi : null)} [${averageCore(a.stats).toFixed(1)}]`;
     const newBg = backgroundSkillCount(a.stats.Edu);
     if (newBg !== a.backgroundSkills.length) {
@@ -207,6 +222,10 @@ export function CharacterBuilder({ onViewCharacter }) {
       a.backgroundSkills = newBgList;
       a.skills = {};
       a.history = ['BACKGROUND', a.history[1]];
+      for (const [skill, value] of a.raceProfile?.startingSkills ?? []) {
+        learnSkills(a.skills, [[skill, value]]);
+        a.history.push(` Learned ${skill} ${a.skills[skill]} from ${race}.`);
+      }
       learnSkills(a.skills, newBgList);
       for (const [skill, value, source] of newBgList) {
         a.history.push(` Learned ${skill} ${value} from ${source}.`);
@@ -264,6 +283,9 @@ export function CharacterBuilder({ onViewCharacter }) {
       age: 18 + (a.termIndex * 4),
       skills: a.skills,
       termIndex: a.termIndex,
+      raceProfile: a.raceProfile,
+      gender: a.options.gender,
+      spec,
     });
     a.currentTerm.Qualification = qualResult;
     a.currentTerm.Q = qualResult.success;
@@ -475,12 +497,19 @@ export function CharacterBuilder({ onViewCharacter }) {
       term.steps.push({ stage: 'Commission', roll: formatCheckRoll(cr), result: cr.success ? 'Commissioned' : 'Not commissioned', detail: 'Soc 8+' });
       commissionResult = cr;
     }
-    const advancementDm = term.event?.advancementDm ?? 0;
+    const eventAdvancementDm = term.event?.advancementDm ?? 0;
+    const raceAdvancementDm = raceCareerAdvancementDm(a.raceProfile, a.options.gender, a.currentCareer, a.currentSpec, table.Adv);
+    const advancementDm = eventAdvancementDm + raceAdvancementDm;
     const advancement = rollCheck(rng, stats, table.Adv, advancementDm);
     term.Advancement = advancement;
     term.AdvancementRoll = advancement.natural;
     term.A = advancement.success;
-    term.steps.push({ stage: 'Advancement', roll: formatCheckRoll(advancement), result: term.A ? 'Advanced' : 'No advancement', detail: `${formatTarget(table.Adv)}${advancementDm ? `, event DM +${advancementDm}` : ''}` });
+    term.steps.push({
+      stage: 'Advancement',
+      roll: formatCheckRoll(advancement),
+      result: term.A ? 'Advanced' : 'No advancement',
+      detail: `${formatTarget(table.Adv)}${eventAdvancementDm ? `, event DM ${eventAdvancementDm >= 0 ? '+' : ''}${eventAdvancementDm}` : ''}${raceAdvancementDm ? `, race DM ${raceAdvancementDm >= 0 ? '+' : ''}${raceAdvancementDm}` : ''}`,
+    });
     term.MustLeave = advancement.natural <= careerTermCount(a.terms, a.currentCareer) + 1 && advancement.natural !== 12;
     term.MustContinue = advancement.natural === 12;
     let autoPromoted = false;
@@ -766,7 +795,9 @@ export function CharacterBuilder({ onViewCharacter }) {
     }
 
     // Advancement
-    const advancementDm = term.event?.advancementDm ?? 0;
+    const eventAdvancementDm = term.event?.advancementDm ?? 0;
+    const raceAdvancementDm = raceCareerAdvancementDm(a.raceProfile, a.options.gender, a.currentCareer, a.currentSpec, table.Adv);
+    const advancementDm = eventAdvancementDm + raceAdvancementDm;
     const advancement = rollCheck(a.rng, stats, table.Adv, advancementDm);
     term.Advancement = advancement;
     term.AdvancementRoll = advancement.natural;
@@ -775,7 +806,7 @@ export function CharacterBuilder({ onViewCharacter }) {
       stage: 'Advancement',
       roll: formatCheckRoll(advancement),
       result: term.A ? 'Advanced' : 'No advancement',
-      detail: `${formatTarget(table.Adv)}${advancementDm ? `, event DM +${advancementDm}` : ''}`,
+      detail: `${formatTarget(table.Adv)}${eventAdvancementDm ? `, event DM ${eventAdvancementDm >= 0 ? '+' : ''}${eventAdvancementDm}` : ''}${raceAdvancementDm ? `, race DM ${raceAdvancementDm >= 0 ? '+' : ''}${raceAdvancementDm}` : ''}`,
     });
 
     term.MustLeave = advancement.natural <= careerTermCount(a.terms, a.currentCareer) + 1 && advancement.natural !== 12;
@@ -901,10 +932,12 @@ export function CharacterBuilder({ onViewCharacter }) {
     const segment = musterSegment;
     const rankDm = segment?.highestRank >= 5 ? 1 : 0;
     const eventDm = segment?.benefitDm ?? 0;
-    const availableDm = useCash ? 0 : rankDm + eventDm;
+    const availableDm = useCash
+      ? raceCashBenefitDm(a.raceProfile, segment?.career ?? a.currentCareer)
+      : rankDm + eventDm;
     const dm = useDm ? availableDm : 0;
     const natural = d6(rng);
-    const roll = Math.min(7, natural + dm);
+    const roll = Math.max(1, Math.min(7, natural + dm));
     if (!useCash && useDm && eventDm > 0) a.musterSegment.benefitDm = 0;
     let result;
     if (useCash) {
@@ -1012,7 +1045,8 @@ export function CharacterBuilder({ onViewCharacter }) {
     const careerPath = summarizeCareerPath(terms);
     const finalUpp = formatUpp(stats, options.psi ? stats.Psi : null);
     const characterGender = options.gender || randomGender(rng);
-    const characterName = options.name || generateName(rng, { gender: characterGender });
+    const characterRace = a.raceProfile?.name ?? normalizeCharacterRace(options.race, rng);
+    const characterName = options.name || generateName(rng, { gender: characterGender, race: characterRace });
     for (const debt of debts) a.credits -= debt.amount;
 
     const combat = buildCombatTable(equipment, skills, stats);
@@ -1041,9 +1075,11 @@ export function CharacterBuilder({ onViewCharacter }) {
 
     const character = {
       seed: 'interactive',
-      identity: { name: characterName, gender: characterGender, ethnicity: 'traveller' },
+      identity: { name: characterName, gender: characterGender, race: characterRace, ethnicity: 'traveller' },
       name: characterName,
       gender: characterGender,
+      race: characterRace,
+      raceProfile: a.raceProfile,
       ethnicity: 'traveller',
       campaignMode: options.campaignMode || 'standard',
       homeworld,
@@ -1130,7 +1166,7 @@ export function CharacterBuilder({ onViewCharacter }) {
             <SetupPhase options={options} setOptions={setOptions} onStart={handleStart} />
           )}
           {phase === 'stats' && rolledStats && (
-            <StatsPhase stats={rolledStats} psiEnabled={Boolean(options.psi)} onRerollAll={handleRerollAll} onSwap={handleSwapStats} onConfirm={handleConfirmStats} />
+            <StatsPhase stats={rolledStats} raceProfile={acc.current?.raceProfile} psiEnabled={Boolean(options.psi)} onRerollAll={handleRerollAll} onSwap={handleSwapStats} onConfirm={handleConfirmStats} />
           )}
           {phase === 'background' && phaseData && (
             <BackgroundPhase data={phaseData} onContinue={handleBeginCareers} />
@@ -1252,6 +1288,13 @@ function SetupPhase({ options, setOptions, onStart }) {
               </select>
             </label>
             <label className={styles.field}>
+              <span>Race</span>
+              <select value={options.race} onChange={(e) => set({ race: e.target.value })}>
+                <option value={RANDOM_RACE}>Random</option>
+                {CHARACTER_RACES.map((race) => <option key={race.value} value={race.value}>{race.label}</option>)}
+              </select>
+            </label>
+            <label className={styles.field}>
               <span>Campaign</span>
               <select value={options.campaignMode} onChange={(e) => set({ campaignMode: e.target.value, homeworld: '' })}>
                 {CAMPAIGN_MODES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -1330,7 +1373,7 @@ function SetupPhase({ options, setOptions, onStart }) {
 
 // ── Stats phase ──────────────────────────────────────────────────────────────
 
-function StatsPhase({ stats, psiEnabled, onRerollAll, onSwap, onConfirm }) {
+function StatsPhase({ stats, raceProfile, psiEnabled, onRerollAll, onSwap, onConfirm }) {
   const [dragging, setDragging] = useState(null);
   const [over, setOver] = useState(null);
   const upp = formatUpp(stats, psiEnabled ? stats.Psi : null);
@@ -1383,7 +1426,7 @@ function StatsPhase({ stats, psiEnabled, onRerollAll, onSwap, onConfirm }) {
               onDragEnd={handleDragEnd}
             >
               <span className={bStyles.statDragHandle}>⠿</span>
-              <span className={bStyles.statRollName}>{name}</span>
+              <span className={bStyles.statRollName}>{name === 'Soc' && raceProfile?.socialAbbreviation ? raceProfile.socialAbbreviation : name}</span>
               <span className={bStyles.statRollValue}>{formatCharacteristicValue(stats[name])}</span>
               <span className={bStyles.statRollMod}>{modifier(stats[name] ?? 7) >= 0 ? `+${modifier(stats[name] ?? 7)}` : modifier(stats[name] ?? 7)}</span>
             </div>
@@ -1436,7 +1479,7 @@ function BackgroundPhase({ data, onContinue }) {
           {hw.techLevel != null && (
             <div className={bStyles.hwStat}>
               <span className={bStyles.hwLabel}>Tech Level</span>
-              <span className={bStyles.hwValue}>TL-{hw.techLevel}</span>
+              <span className={bStyles.hwValue}>{formatTechLevel(hw.techLevel)}</span>
             </div>
           )}
           {hw.psiTechLevel != null && (
@@ -2157,14 +2200,16 @@ function AgingPhase({ data, onContinue }) {
 
 function CharSheet({ acc }) {
   if (!acc?.stats) return null;
-  const { stats, skills, terms, benefits, credits, options, homeworld } = acc;
+  const { stats, skills, terms, benefits, credits, options, homeworld, raceProfile } = acc;
   const upp = formatUpp(stats, options.psi ? stats.Psi : null);
-  const skillEntries = Object.entries(skills).filter(([, v]) => v >= 0).sort(([a], [b]) => a.localeCompare(b));
+  const skillEntries = displaySkillEntries(skills).filter(([, v]) => v >= 0);
+  const raceLabel = raceProfile?.caste ? `${options.race} ${raceProfile.caste}` : (options.race || DEFAULT_RACE);
 
   return (
     <div className={bStyles.charSheet}>
       <div className={bStyles.csName}>{options.name || 'Traveller'}</div>
       <div className={bStyles.csUpp}>{upp}</div>
+      <div className={bStyles.csHomeworld}>{raceLabel}</div>
       {homeworld && <div className={bStyles.csHomeworld}>{homeworld.name}</div>}
 
       {skillEntries.length > 0 && (

@@ -1,8 +1,8 @@
 Travgen
 =======
 
-**v2.0.0** — A Mongoose Traveller character generator. The primary interface is
-a browser app; a legacy Python CLI is deprecated.
+**web v0.3.2** — A Mongoose Traveller generator suite. The primary interface is
+a browser app; the legacy Python CLI is deprecated.
 
 **https://gruevyhat.github.io/travgen/**
 
@@ -14,7 +14,9 @@ Features
 **Character generation**
 - Full career system with terms, aging, advancement, and muster-out benefits
 - Career planning mode: pin a sequence of careers before rolling
-- Psionics (off by default; configurable)
+- Psionics with Core and expanded Psion career support
+- Human and non-human race selection with racial stats, skills, career modifiers,
+  and race-specific random names
 - Personality generation (optional)
 - Reproducible results via hex seeds — share or bookmark a character exactly
 - Build transcript: every career event, skill gain, and benefit roll logged
@@ -23,6 +25,9 @@ Features
 - Click any skill or attribute to roll a Mongoose Traveller task check (2d6 +
   skill + characteristic DM); unskilled rolls apply −3 DM automatically
 - Weapon attack rolls with damage display
+- Extended-hex characteristic display for high non-human attribute values
+- Psi Strength tracker for psionic characters
+- Homeworld tech levels include compact era labels, such as TL10 — Early Stellar
 - Default characteristic per skill follows RAW (e.g. Pilot → Dex, Persuade → Soc)
 
 **Health tracker**
@@ -30,18 +35,15 @@ Features
 - Damage applied to Endurance first per RAW; remaining to Str/Dex at player choice
 - Stat boxes colour amber (wounded) or red (zero)
 
-**Spacecraft**
-- Characters who receive a ship benefit display spacecraft details (type, tonnage,
-  mortgage, status)
-
 **Other generators**
-- UPP generator
-- Animal encounter generator (terrain, order, behaviour, sentience)
-- Generic dice roller (any expression, e.g. `3d6`, `2d6+3`)
+- Interactive character build flow
+- Spacecraft, world, and adventure generators
+- World profiles include trade codes, background skills, psi tech, and tech-level
+  era labels
 
 **Expansion careers** (optional, enable per-character)
 - Chthonian Stars (with ethnicity support)
-- Dilettante, Agent, Scoundrel, Psion
+- Dilettante, Agent, Scoundrel, Mercenary, High Guard, and Psion options
 
 **Save and load**
 - Download a character as a Markdown file
@@ -86,6 +88,17 @@ Dependencies: docopt>=0.6.1
 
 Changelog
 ---------
+
+**0.3.2**
+- Added non-human race selection, racial stat/career modifiers, and race-specific
+  random name pools
+- Improved Psion rules support, including Core fallback behavior, expanded Psion
+  skills, random unresolved skill resolution, and Psi Strength tracking
+- Switched characteristics to Traveller extended hex so high racial bonuses remain
+  fixed-width in UPP displays
+- Added random psi tech ratings and compact tech-level era labels to worlds and
+  homeworld displays
+- Cleaned up Psion display text, psionic skill lists, and character-sheet sections
 
 **2.0.0**
 - Interactive task check rolls: click any skill, attribute, or weapon

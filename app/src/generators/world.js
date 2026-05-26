@@ -50,6 +50,26 @@ export const PSI_TECH_DESCS = [
   'Transcendent psionic society',
 ];
 
+export const TECH_LEVEL_DESCS = [
+  'Stone Age',
+  'Bronze Age',
+  'Iron Age',
+  'Medieval',
+  'Industrial',
+  'Industrial',
+  'Industrial',
+  'Pre-Stellar',
+  'Pre-Stellar',
+  'Pre-Stellar',
+  'Early Stellar',
+  'Early Stellar',
+  'Average Stellar',
+  'Average Stellar',
+  'High Stellar',
+  'High Stellar',
+  'Advanced Stellar',
+];
+
 const WORLD_SYLLABLES = [
   'al', 'ar', 'bek', 'cen', 'dar', 'el', 'for', 'gal', 'het', 'il',
   'jan', 'kath', 'lor', 'men', 'nar', 'os', 'par', 'ret', 'sol', 'ten',
@@ -103,6 +123,21 @@ function populationTechModifier(population) {
 
 function psiTechLevelFor(rng, techLevel) {
   return Math.max(0, Math.min(16, techLevel + d6(rng) - d6(rng)));
+}
+
+export function techLevelDescription(techLevel) {
+  const level = normalizeTechLevel(techLevel);
+  return TECH_LEVEL_DESCS[level] ?? TECH_LEVEL_DESCS[TECH_LEVEL_DESCS.length - 1];
+}
+
+export function formatTechLevel(techLevel) {
+  const level = normalizeTechLevel(techLevel);
+  return `TL${level} — ${techLevelDescription(level)}`;
+}
+
+function normalizeTechLevel(techLevel) {
+  const level = Math.trunc(Number(techLevel));
+  return Number.isFinite(level) ? Math.max(0, level) : 0;
 }
 
 export function generateWorldName(rng) {
@@ -164,6 +199,7 @@ function buildWorldFromRng(rng, name) {
     government,
     law,
     techLevel,
+    techLevelDesc: techLevelDescription(techLevel),
     psiTechLevel,
     psiTechDesc: PSI_TECH_DESCS[psiTechLevel] ?? PSI_TECH_DESCS[16],
     tradeCodes,

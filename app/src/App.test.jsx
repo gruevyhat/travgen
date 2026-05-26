@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import App, { appStateFromSearch, buildSkillEntries, queryForActiveState } from './App.jsx';
+import { CharacterBuilder } from './CharacterBuilder.jsx';
 
 describe('App', () => {
   it('exports a React component', () => {
@@ -23,15 +24,26 @@ describe('App', () => {
   });
 
   it('hydrates generator state from URL search params', () => {
-    const state = appStateFromSearch('?tool=character&seed=bead1234&terms=4&psi=science+fantasy&exp=psion,agent&path=Agent:Law+Enforcement');
+    const state = appStateFromSearch('?tool=character&seed=bead1234&terms=4&psi=science+fantasy&race=Vargr&exp=psion,agent&path=Agent:Law+Enforcement');
 
     expect(state.active).toBe('Character');
     expect(state.characterForm.seed).toBe('bead1234');
     expect(state.characterForm.terms).toBe(4);
     expect(state.characterForm.psi).toBe('science fantasy');
+    expect(state.characterForm.race).toBe('Vargr');
     expect(state.characterForm.expansions.psion).toBe(true);
     expect(state.characterForm.expansions.agent).toBe(true);
     expect(state.characterForm.careerPlan[0]).toEqual({ career: 'Agent', spec: 'Law Enforcement' });
+  });
+
+  it('renders race choices in the interactive build starting options', () => {
+    const markup = renderToString(<CharacterBuilder onViewCharacter={() => {}} />);
+
+    expect(markup).toContain('Starting Options');
+    expect(markup).toContain('<span>Race</span>');
+    expect(markup).toContain('Aslan');
+    expect(markup).toContain('Vargr');
+    expect(markup).toContain('Uplifted Dolphin');
   });
 
   it('uses traditional psi as the default character option', () => {
@@ -40,13 +52,24 @@ describe('App', () => {
     expect(state.characterForm.psi).toBe('traditional');
   });
 
-  it('adds Book 04 skills only when enabled and psionic talents only when known', () => {
+  it('adds expanded Psion skills only when known and psionic talents only when known', () => {
     const withoutBook = buildSkillEntries({});
     const withBook = buildSkillEntries({}, { psionBookEnabled: true });
+    const withDiscipline = buildSkillEntries({ Discipline: 0 }, { psionBookEnabled: true });
+    const withLoreSpecialty = buildSkillEntries({ 'Lore (order)': 0 }, { psionBookEnabled: true });
     const withTalent = buildSkillEntries({ Telepathy: 0 }, { psionBookEnabled: true });
 
     expect(withoutBook.some((entry) => entry.base === 'Discipline')).toBe(false);
-    expect(withBook.some((entry) => entry.base === 'Discipline')).toBe(true);
+    expect(withBook.some((entry) => entry.base === 'Discipline')).toBe(false);
+    expect(withDiscipline.find((entry) => entry.base === 'Discipline')).toMatchObject({
+      level: 0,
+      absent: false,
+    });
+    expect(withLoreSpecialty.find((entry) => entry.base === 'Lore')).toMatchObject({
+      level: 0,
+      absent: false,
+      specs: [],
+    });
     expect(withBook.some((entry) => entry.base === 'Telepathy')).toBe(false);
     expect(withTalent.find((entry) => entry.base === 'Telepathy')).toMatchObject({
       level: 0,
@@ -65,6 +88,7 @@ describe('App', () => {
           terms: 4,
           name: 'Test Name',
           gender: '',
+          race: 'Aslan',
           ethnicity: '',
           homeworld: '',
           campaignMode: 'standard',
@@ -84,6 +108,7 @@ describe('App', () => {
     expect(params.get('method')).toBe('heroic');
     expect(params.get('psi')).toBe('traditional');
     expect(params.get('terms')).toBe('4');
+    expect(params.get('race')).toBe('Aslan');
     expect(params.get('exp')).toBe('psion');
     expect(params.get('path').split('::')[0]).toBe('Agent:Law Enforcement');
   });

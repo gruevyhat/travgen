@@ -20,6 +20,9 @@ export const PSI_OPTIONS = [
 ];
 
 const STAT_NAMES = ['Str', 'Dex', 'End', 'Int', 'Edu', 'Soc'];
+const TRAVELLER_HEX = '0123456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+const TRAVELLER_HEX_PATTERN = '[0-9A-HJ-NP-Z]';
+const LEGACY_HEX_PATTERN = '[0-9A-F]+';
 
 export function modifier(value) {
   return value > 0 ? Math.floor(value / 3) - 2 : -3;
@@ -97,24 +100,40 @@ export function formatCharacteristicValue(value) {
   const numeric = Number(value);
   if (!Number.isFinite(numeric)) return String(value ?? '');
   const whole = Math.trunc(numeric);
-  return whole > 9 ? whole.toString(16).toUpperCase() : String(whole);
+  if (whole >= 0 && whole < TRAVELLER_HEX.length) return TRAVELLER_HEX[whole];
+  return whole.toString(36).toUpperCase();
 }
 
 export function parseUpp(upp) {
-  const match = String(upp).trim().toLowerCase().match(/^([0-9a-f]{6})(?:~([0-9a-f]+))?$/);
+  const uppPattern = new RegExp(
+    `^(${TRAVELLER_HEX_PATTERN}{6})(?:~(${LEGACY_HEX_PATTERN}|${TRAVELLER_HEX_PATTERN}))?$`,
+  );
+  const match = String(upp).trim().toUpperCase().match(uppPattern);
   if (!match) {
-    throw new Error('UPP must contain six hexadecimal stats, with optional psi after "~".');
+    throw new Error('UPP must contain six extended hexadecimal stats, with optional psi after "~".');
   }
 
   const values = Object.fromEntries(
-    STAT_NAMES.map((stat, index) => [stat, Number.parseInt(match[1][index], 16)]),
+    STAT_NAMES.map((stat, index) => [stat, parseCharacteristicValue(match[1][index])]),
   );
+  const psiValue = match[2] ? parseCharacteristicValue(match[2]) : null;
 
   return {
     values,
-    psiValue: match[2] ? Number.parseInt(match[2], 16) : null,
-    upp: formatUpp(values, match[2] ? Number.parseInt(match[2], 16) : null),
+    psiValue,
+    upp: formatUpp(values, psiValue),
   };
+}
+
+export function parseCharacteristicValue(value) {
+  const text = String(value ?? '').trim().toUpperCase();
+  if (!text) return NaN;
+  if (text.length === 1) {
+    const index = TRAVELLER_HEX.indexOf(text);
+    if (index !== -1) return index;
+  }
+  if (!/^[0-9A-F]+$/.test(text)) return NaN;
+  return Number.parseInt(text, 16);
 }
 
 function sum(total, value) {

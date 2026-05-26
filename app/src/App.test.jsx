@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'react-dom/server';
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
 import App, { appStateFromSearch, buildSkillEntries, formatCharacterMarkdown, parseCharacterMarkdown, queryForActiveState } from './App.jsx';
 import { CharacterBuilder } from './CharacterBuilder.jsx';
 import { generateCharacter } from './generators/character.js';
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 describe('App', () => {
   it('exports a React component', () => {
@@ -17,12 +21,46 @@ describe('App', () => {
     expect(markup).toContain('Character record');
     expect(markup).toContain('aria-label="Reroll"');
     expect(markup).toContain('aria-keyshortcuts="R"');
+    expect(markup).toContain('aria-label="Build options"');
     expect(markup).toContain('aria-label="Upload Markdown"');
+    expect(markup).toContain('aria-label="Edit character sheet"');
+    expect(markup).not.toContain('aria-label="Character build options"');
     expect(markup).toContain('Play assets');
     expect(markup).toContain('Contacts');
     expect(markup).toContain('Enemies');
     expect(markup).toContain('Tech Level');
     expect(markup).toContain('Psi Tech');
+  });
+
+  it('renders the world schematic on the World generator', () => {
+    const previousUrl = window.location.href;
+    try {
+      window.history.pushState(null, '', '?tool=world&seed=world-schematic');
+      const markup = renderToString(<App />);
+
+      expect(markup).toContain('World Generator');
+      expect(markup).toContain('role="img"');
+      expect(markup).toContain('schematic');
+      expect(markup).not.toContain('WORLD SCHEMATIC');
+      expect(markup).not.toContain('COMPOSITION');
+      expect(markup).not.toContain('LAND MASSES');
+    } finally {
+      window.history.pushState(null, '', previousUrl);
+    }
+  });
+
+  it('keeps spaceship schematics separate from world schematics', () => {
+    const previousUrl = window.location.href;
+    try {
+      window.history.pushState(null, '', '?tool=spaceship&seed=ship-schematic');
+      const markup = renderToString(<App />);
+
+      expect(markup).toContain('Spaceship Generator');
+      expect(markup).toContain('DECK KEY');
+      expect(markup).not.toContain('WORLD SCHEMATIC');
+    } finally {
+      window.history.pushState(null, '', previousUrl);
+    }
   });
 
   it('hydrates generator state from URL search params', () => {
@@ -145,5 +183,97 @@ describe('App', () => {
     expect(parsed.skills.Admin).toBe(2);
     expect(parsed.terms.length).toBe(character.terms.length);
     expect(parsed.careerHistory.length).toBe(character.careerHistory.length);
+  });
+
+  it('lets edited sheet markdown replace the rendered character sheet', async () => {
+    const container = document.createElement('div');
+    document.body.append(container);
+    const root = createRoot(container);
+
+    try {
+      await act(async () => {
+        root.render(<App />);
+      });
+
+      const editButton = container.querySelector('button[aria-label="Edit character sheet"]');
+      expect(editButton).not.toBeNull();
+
+      await act(async () => {
+        editButton.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      });
+
+      const textarea = container.querySelector('textarea[aria-label="Character sheet markdown"]');
+      expect(textarea).not.toBeNull();
+
+      const editedMarkdown = textarea.value
+        .replace(/^# .+ \[/m, '# Editable Name [')
+        .replace(/^- Cash: .+$/m, '- Cash: 99 Cr.')
+        .replace(/^- Seed: .+$/m, '- Seed: editable-seed');
+      const valueSetter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set;
+
+      await act(async () => {
+        valueSetter.call(textarea, editedMarkdown);
+        textarea.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+
+      const applyButton = [...container.querySelectorAll('button')]
+        .find((button) => button.textContent === 'Apply');
+      expect(applyButton).not.toBeNull();
+
+      await act(async () => {
+        applyButton.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      });
+
+      expect(container.textContent).toContain('Editable Name');
+      expect(container.textContent).toContain('99 Cr.');
+      expect(container.textContent).toContain('editable-seed');
+      expect(container.textContent).toContain('Build Transcript');
+      expect(container.textContent).toContain('Sheet edits applied.');
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      container.remove();
+    }
+  });
+
+  it('opens character build options from the gear icon', async () => {
+    const container = document.createElement('div');
+    document.body.append(container);
+    const root = createRoot(container);
+
+    try {
+      await act(async () => {
+        root.render(<App />);
+      });
+
+      expect(container.querySelector('section[aria-label="Character build options"]')).toBeNull();
+
+      const optionsButton = container.querySelector('button[aria-label="Build options"]');
+      expect(optionsButton).not.toBeNull();
+
+      await act(async () => {
+        optionsButton.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      });
+
+      expect(container.querySelector('section[aria-label="Character build options"]')).not.toBeNull();
+      expect(container.textContent).toContain('Build Options');
+      expect(container.querySelector('button[aria-label="Close build options"]')).not.toBeNull();
+
+      const cancelButton = [...container.querySelectorAll('button')]
+        .find((button) => button.textContent === 'Cancel');
+      expect(cancelButton).not.toBeNull();
+
+      await act(async () => {
+        cancelButton.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      });
+
+      expect(container.querySelector('section[aria-label="Character build options"]')).toBeNull();
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      container.remove();
+    }
   });
 });

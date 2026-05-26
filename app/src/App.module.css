@@ -572,6 +572,80 @@
   color: #f1ead8;
 }
 
+.iconActionActive,
+.iconActionActive:hover {
+  background: rgba(214, 162, 58, 0.18);
+  border-color: rgba(245, 202, 93, 0.6);
+  color: #f0bf5b;
+}
+
+.sheetEditorPanel {
+  margin-bottom: 16px;
+  border: 1px solid rgba(219, 205, 161, 0.28);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(30, 38, 38, 0.9), rgba(18, 28, 28, 0.9));
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+}
+
+.buildOptionsPanel {
+  border-color: rgba(245, 202, 93, 0.34);
+}
+
+.sheetEditorForm {
+  display: grid;
+}
+
+.sheetEditorHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  align-items: center;
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(219, 205, 161, 0.16);
+}
+
+.sheetEditorHeader h3 {
+  margin: 0;
+  color: #f1ead8;
+  font-size: 0.98rem;
+}
+
+.sheetEditorActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.sheetEditorActions .primaryAction,
+.sheetEditorActions .secondaryAction {
+  min-width: 86px;
+  padding: 0 14px;
+  text-align: center;
+}
+
+.sheetEditorTextarea {
+  display: block;
+  width: 100%;
+  min-height: 420px;
+  max-height: 70vh;
+  border: 0;
+  border-radius: 0;
+  padding: 14px;
+  background: #0b1111;
+  color: #f1ead8;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.sheetEditorTextarea:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 2px rgba(245, 202, 93, 0.42);
+}
+
 .sheetBody {
   display: grid;
   gap: 14px;
@@ -1475,6 +1549,16 @@
   border-bottom: 1px solid rgba(169, 194, 188, 0.1);
 }
 
+.worldSchematicBlock {
+  display: flex;
+  justify-content: center;
+  padding: 10px;
+}
+
+.worldSchematicBlock svg {
+  max-width: 620px;
+}
+
 /* Spacecraft panel */
 .spacecraftPanel {
   /* inherits from .sheetPanel */
@@ -1952,6 +2036,24 @@
 @media (max-width: 480px) {
   .skillColumns {
     column-count: 2;
+  }
+
+  .sheetEditorHeader {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .sheetEditorActions {
+    justify-content: stretch;
+  }
+
+  .sheetEditorActions .primaryAction,
+  .sheetEditorActions .secondaryAction {
+    flex: 1;
+  }
+
+  .sheetEditorTextarea {
+    min-height: 320px;
   }
 
   .transcriptStepMain {

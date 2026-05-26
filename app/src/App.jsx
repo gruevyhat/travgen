@@ -23,6 +23,7 @@ import { generateStandaloneSpaceship, STANDALONE_SHIP_TYPES } from './generators
 import { generateAdventure } from './generators/adventure.js';
 import { CharacterBuilder } from './CharacterBuilder.jsx';
 import { ShipSchematic } from './ShipSchematic.jsx';
+import { WorldSchematic } from './WorldSchematic.jsx';
 
 const GENERATORS = ['Character', 'Build', 'Spaceship', 'World', 'Adventure'];
 
@@ -232,6 +233,9 @@ function App() {
   const [adventureForm, setAdventureForm] = useState(initialUrlState.adventureForm);
   const [adventure, setAdventure] = useState(() => generateAdventure(initialUrlState.adventureForm));
   const [message, setMessage] = useState('');
+  const [sheetEditorOpen, setSheetEditorOpen] = useState(false);
+  const [sheetDraft, setSheetDraft] = useState('');
+  const [characterOptionsOpen, setCharacterOptionsOpen] = useState(false);
   const markdownUploadRef = useRef(null);
 
   const markdownText = useMemo(() => {
@@ -241,6 +245,45 @@ function App() {
     if (active === 'Adventure') return formatAdventureMarkdown(adventure);
     return character ? formatCharacterMarkdown(character) : '';
   }, [active, character, spaceship, world, adventure]);
+
+  function closeSheetEditor() {
+    setSheetEditorOpen(false);
+    setSheetDraft('');
+  }
+
+  function closeCharacterOptions() {
+    setCharacterOptionsOpen(false);
+  }
+
+  function openSheetEditor() {
+    if (!character) return;
+    closeCharacterOptions();
+    setSheetDraft(formatCharacterMarkdown(character));
+    setSheetEditorOpen(true);
+    setMessage('');
+  }
+
+  function toggleCharacterOptions() {
+    if (!characterOptionsOpen) closeSheetEditor();
+    setCharacterOptionsOpen(!characterOptionsOpen);
+  }
+
+  function applySheetDraft() {
+    try {
+      const parsed = parseCharacterMarkdown(sheetDraft);
+      setCharacter(parsed);
+      setCharacterForm((form) => ({
+        ...form,
+        seed: parsed.seed ?? '',
+        terms: parsed.terms?.length || form.terms,
+        showHistory: true,
+      }));
+      setSheetEditorOpen(false);
+      setMessage('Sheet edits applied.');
+    } catch (error) {
+      setMessage(error.message || 'Sheet edits could not be applied.');
+    }
+  }
 
   async function copyShareLink() {
     const url = new URL(window.location.href);
@@ -284,13 +327,15 @@ function App() {
       try {
         const parsed = parseCharacterMarkdown(text);
         setCharacter(parsed);
-        setCharacterForm({
-          ...characterForm,
+        setCharacterForm((form) => ({
+          ...form,
           seed: parsed.seed ?? '',
-          terms: parsed.terms?.length || characterForm.terms,
+          terms: parsed.terms?.length || form.terms,
           showHistory: true,
-        });
+        }));
         setActive('Character');
+        closeSheetEditor();
+        closeCharacterOptions();
         setMessage('Markdown uploaded.');
       } catch (error) {
         const seed = text.match(/^[-\s]*Seed:\s*([^\n]+)/m)?.[1]?.trim();
@@ -303,6 +348,8 @@ function App() {
               careerPlan: normalizeCareerPlan(newForm.careerPlan, newForm.terms),
             }));
             setActive('Character');
+            closeSheetEditor();
+            closeCharacterOptions();
             setMessage('Markdown seed loaded.');
           } catch {
             setMessage('Markdown upload failed.');
@@ -329,6 +376,8 @@ function App() {
       ).toString(),
     );
     setActive(gen);
+    closeSheetEditor();
+    closeCharacterOptions();
     if (gen === 'Build') setBuildKey((k) => k + 1);
     history.pushState(null, '', toolHref(gen));
     closeMenu();
@@ -346,6 +395,8 @@ function App() {
       setWorld(generateWorld(next.worldForm));
       setAdventureForm(next.adventureForm);
       setAdventure(generateAdventure(next.adventureForm));
+      closeSheetEditor();
+      closeCharacterOptions();
     }
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -359,6 +410,8 @@ function App() {
           seed: '',
           careerPlan: normalizeCareerPlan(characterForm.careerPlan, characterForm.terms),
         }));
+        closeSheetEditor();
+        closeCharacterOptions();
       } catch { /* local career data unavailable */ }
     } else if (active === 'Spaceship') {
       setSpaceship(generateStandaloneSpaceship({ ...spaceshipForm, seed: '' }));
@@ -399,6 +452,21 @@ function App() {
           <h1>{active === 'Character' ? 'Character Generator' : active === 'Build' ? 'Character Build' : `${active} Generator`}</h1>
         </div>
         <div className={styles.topbarActions}>
+          {active === 'Character' && (
+            <button
+              className={`${styles.iconAction} ${characterOptionsOpen ? styles.iconActionActive : ''}`}
+              type="button"
+              onClick={toggleCharacterOptions}
+              aria-label={characterOptionsOpen ? 'Close build options' : 'Build options'}
+              aria-pressed={characterOptionsOpen}
+              title={characterOptionsOpen ? 'Close build options' : 'Build options'}
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.52a2 2 0 0 1-1 1.72l-.15.1a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.1a2 2 0 0 1-1-1.72v-.52a2 2 0 0 1 1-1.72l.15-.1a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2Z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
+          )}
           <button className={styles.iconAction} type="button" onClick={reroll} aria-label="Reroll" aria-keyshortcuts="R" title="Reroll (R)">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <polyline points="1 4 1 10 7 10"/>
@@ -423,6 +491,19 @@ function App() {
                 </svg>
               </button>
               <input ref={markdownUploadRef} type="file" accept=".md,text/markdown" className={styles.uploadMdInput} onChange={uploadMarkdown} />
+              <button
+                className={`${styles.iconAction} ${sheetEditorOpen ? styles.iconActionActive : ''}`}
+                type="button"
+                onClick={sheetEditorOpen ? closeSheetEditor : openSheetEditor}
+                aria-label={sheetEditorOpen ? 'Close character sheet editor' : 'Edit character sheet'}
+                aria-pressed={sheetEditorOpen}
+                title={sheetEditorOpen ? 'Close character sheet editor' : 'Edit character sheet'}
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M12 20h9"/>
+                  <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+                </svg>
+              </button>
             </>
           )}
           <button className={styles.iconAction} type="button" onClick={copyShareLink} aria-label="Copy share link" title="Copy share link">
@@ -466,24 +547,39 @@ function App() {
             onViewCharacter={(char) => {
               setCharacter(char);
               setActive('Character');
+              closeSheetEditor();
+              closeCharacterOptions();
             }}
           />
         )}
         {active === 'Character' && (
           <>
-            <CharacterControlBar
-              form={characterForm}
-              setForm={setCharacterForm}
-              onGenerate={(form) => {
-                try {
-                  setCharacter(generateCharacter({
-                    ...form,
-                    careerPlan: normalizeCareerPlan(form.careerPlan, form.terms),
-                  }));
-                } catch { /* local career data unavailable */ }
-                setMessage('');
-              }}
-            />
+            {characterOptionsOpen ? (
+              <CharacterControlBar
+                form={characterForm}
+                setForm={setCharacterForm}
+                onClose={closeCharacterOptions}
+                onGenerate={(form) => {
+                  try {
+                    setCharacter(generateCharacter({
+                      ...form,
+                      careerPlan: normalizeCareerPlan(form.careerPlan, form.terms),
+                    }));
+                  } catch { /* local career data unavailable */ }
+                  closeSheetEditor();
+                  closeCharacterOptions();
+                  setMessage('');
+                }}
+              />
+            ) : null}
+            {sheetEditorOpen ? (
+              <CharacterSheetEditor
+                draft={sheetDraft}
+                onDraftChange={setSheetDraft}
+                onApply={applySheetDraft}
+                onCancel={closeSheetEditor}
+              />
+            ) : null}
             <CharacterOutput character={character} showHistory={characterForm.showHistory} psionBookEnabled={Boolean(characterForm.expansions.psion)} />
           </>
         )}
@@ -565,28 +661,64 @@ function safeGenerateCharacter(form) {
   }
 }
 
-function CharacterControlBar({ form, setForm, onGenerate }) {
+function CharacterControlBar({ form, setForm, onGenerate, onClose }) {
   return (
-    <details className={styles.controlBar}>
-      <summary className={styles.controlBarSummary}>
-        <span>Build options</span>
-        <small>Stats · career · identity</small>
-      </summary>
+    <section className={`${styles.sheetEditorPanel} ${styles.buildOptionsPanel}`} aria-label="Character build options">
       <form
-        className={styles.controlBarForm}
+        className={styles.sheetEditorForm}
         onSubmit={(e) => {
           e.preventDefault();
           onGenerate(form);
         }}
       >
+        <div className={styles.sheetEditorHeader}>
+          <div>
+            <p className={styles.kicker}>Character</p>
+            <h3>Build Options</h3>
+          </div>
+          <div className={styles.sheetEditorActions}>
+            <button className={styles.secondaryAction} type="button" onClick={onClose}>Cancel</button>
+            <button className={styles.primaryAction} type="submit">Generate</button>
+          </div>
+        </div>
         <div className={styles.controlBarBody}>
           <CharacterForm form={form} setForm={setForm} />
         </div>
-        <div className={styles.controlBarFooter}>
-          <button className={styles.primaryAction} type="submit">Generate New Character</button>
-        </div>
       </form>
-    </details>
+    </section>
+  );
+}
+
+function CharacterSheetEditor({ draft, onDraftChange, onApply, onCancel }) {
+  return (
+    <section className={styles.sheetEditorPanel} aria-label="Edit character sheet">
+      <form
+        className={styles.sheetEditorForm}
+        onSubmit={(event) => {
+          event.preventDefault();
+          onApply();
+        }}
+      >
+        <div className={styles.sheetEditorHeader}>
+          <div>
+            <p className={styles.kicker}>Character sheet</p>
+            <h3>Edit Sheet Markdown</h3>
+          </div>
+          <div className={styles.sheetEditorActions}>
+            <button type="button" className={styles.secondaryAction} onClick={onCancel}>Cancel</button>
+            <button type="submit" className={styles.primaryAction}>Apply</button>
+          </div>
+        </div>
+        <textarea
+          className={styles.sheetEditorTextarea}
+          aria-label="Character sheet markdown"
+          value={draft}
+          onChange={(event) => onDraftChange(event.target.value)}
+          spellCheck={false}
+          autoFocus
+        />
+      </form>
+    </section>
   );
 }
 
@@ -823,6 +955,9 @@ function WorldOutput({ world }) {
           <Metric label="Population" value={world.populationDesc} />
           <Metric label="Seed" value={world.seed} mono />
         </div>
+      </div>
+      <div className={`${styles.schematicBlock} ${styles.worldSchematicBlock}`}>
+        <WorldSchematic world={world} />
       </div>
       <div className={styles.sheetBody}>
         <div className={styles.sheetPanel}>

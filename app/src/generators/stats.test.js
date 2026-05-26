@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatCharacteristicValue, generateStats, modifier, parseUpp } from './stats.js';
+import { adjustPsiValue, formatCharacteristicValue, generateStats, modifier, parseUpp, rollPsiValue } from './stats.js';
 
 describe('stats generator', () => {
   it('generates reproducible UPP values for a seed', () => {
@@ -37,6 +37,17 @@ describe('stats generator', () => {
 
     expect(stats.upp).toContain('~');
     expect(stats.psiValue).toBeGreaterThanOrEqual(0);
+  });
+
+  it('rounds fractional psi campaign adjustments up', () => {
+    expect(adjustPsiValue(5, 'space opera')).toBe(8);
+    expect(adjustPsiValue(5, 'transcendent')).toBe(13);
+  });
+
+  it('rolls psionic strength as 2d6 regardless of stat method', () => {
+    const lowRoll = () => 0;
+
+    expect(rollPsiValue(lowRoll, 'extreme', 'traditional')).toBe(2);
   });
 
   it('normalizes entered seeds to hex display values', () => {

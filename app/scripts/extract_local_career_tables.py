@@ -30,6 +30,8 @@ CORE_CAREERS = [
     ("Scholar", "SCHOLAR", 30),
     ("Scout", "SCOUTS", 32),
 ]
+CORE_PSION_CAREERS = [("Psion", "PSIONS")]
+CORE_PSION_PAGE_RANGE = (158, 160)
 SUPPLEMENT_BOOKS = [
     (
         ROOT / "books" / "Traveller - Book 01 - Mercenary (mgp3801).pdf",
@@ -63,7 +65,21 @@ SUPPLEMENT_BOOKS = [
     ),
     (
         ROOT / "books" / "Traveller - Book 04 - Psion (mgp3814).pdf",
-        [("Psion", "PSION")],
+        [
+            ("Dedicated Psion Agency", "DEDICATED PSION AGENCY"),
+            ("Psion Agents", "PSION AGENTS"),
+            ("Psion Army", "PSION ARMY"),
+            ("Psion Drifter", "PSION DRIFTER"),
+            ("Psion Navy", "PSION NAVY"),
+            ("Psion Rogue", "PSION ROGUE"),
+            ("Psion Scholar", "PSION SCHOLAR"),
+            ("Psion Scouts", "PSION SCOUTS"),
+            ("Underground Psion Network", "UNDERGROUND PSION NETWORK"),
+            ("Temporal Agency", "TEMPORAL AGENCY"),
+            ("Inter-Dimensional Agency", "INTER-DIMENSIONAL AGENCY"),
+            ("Psion Spacefarer", "PSION SPACEFARER"),
+            ("Mystical Order", "MYSTICAL ORDER"),
+        ],
         600,
     ),
     (
@@ -257,6 +273,9 @@ def parse_numbered_table(text: str, min_roll: int = 1, max_roll: int = 66) -> li
             if min_roll <= start <= max_roll and min_roll <= end <= max_roll:
                 rolls = list(range(start, end + 1))
                 body = match.group(3).strip()
+                if current and re.match(r"^(?:or|and)\b", body, re.IGNORECASE):
+                    current["text"] = f"{current['text']} {line}".strip()
+                    continue
                 if start in seen and current:
                     current["text"] = f"{current['text']} {line}".strip()
                 else:
@@ -412,6 +431,13 @@ def main() -> None:
     missing = [career for career, *_ in CORE_CAREERS if career not in sections]
     if missing:
         raise SystemExit(f"Could not extract career sections: {', '.join(missing)}")
+
+    psion_text = pdftotext(args.pdf, *CORE_PSION_PAGE_RANGE)
+    psion_sections = enrich_tables(split_supplement_sections(normalise_lines(psion_text), args.pdf, CORE_PSION_CAREERS))
+    missing_psion = [career for career, _heading in CORE_PSION_CAREERS if career not in psion_sections]
+    if missing_psion:
+        raise SystemExit(f"Could not extract core psion career sections: {', '.join(missing_psion)}")
+    sections.update(psion_sections)
 
     wartime_events = {"roll": "2d6", "entries": []}
     naval_events = {"roll": "2d6", "entries": []}

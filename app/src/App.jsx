@@ -4,6 +4,7 @@ import { titleCase } from './generators/helpers.js';
 import { formatCharacteristicValue, modifier, PSI_OPTIONS, STAT_METHODS } from './generators/stats.js';
 import {
   CAREER_EXPANSIONS,
+  BOOK04_SKILL_LIST,
   CAMPAIGN_MODES,
   CORE_SKILLS,
   ETHNICITIES,
@@ -37,7 +38,7 @@ const DEFAULT_EXPANSIONS = {
 const DEFAULT_CHARACTER_FORM = {
   seed: '',
   method: 'normal',
-  psi: '',
+  psi: 'traditional',
   terms: 3,
   name: '',
   gender: '',
@@ -433,7 +434,7 @@ function App() {
               }}
               onMessage={setMessage}
             />
-            <CharacterOutput character={character} showHistory={characterForm.showHistory} />
+            <CharacterOutput character={character} showHistory={characterForm.showHistory} psionBookEnabled={Boolean(characterForm.expansions.psion)} />
           </>
         )}
         {active === 'Spaceship' && (
@@ -811,6 +812,7 @@ function WorldOutput({ world }) {
             <div><dt>Government</dt><dd>{world.governmentDesc}</dd></div>
             <div><dt>Law Level</dt><dd>{world.lawDesc} ({world.law})</dd></div>
             <div><dt>Tech Level</dt><dd>TL{world.techLevel}</dd></div>
+            <div><dt>Psi Tech</dt><dd>PTL{world.psiTechLevel} — {world.psiTechDesc}</dd></div>
             <div><dt>Trade Codes</dt><dd>{world.tradeCodes.join(', ')}</dd></div>
             <div><dt>Background Skills</dt><dd>{world.backgroundSkills.join(', ')}</dd></div>
           </dl>
@@ -868,18 +870,24 @@ function AdventureOutput({ adventure }) {
   );
 }
 
-function CharacterOutput({ character, showHistory }) {
+function CharacterOutput({ character, showHistory, psionBookEnabled = false }) {
   const [roll, setRoll] = useState(null);
   const [health, setHealth] = useState(null);
+  const [psiStrength, setPsiStrength] = useState(null);
 
-  useEffect(() => { setHealth(null); }, [character]);
+  useEffect(() => {
+    setHealth(null);
+    setPsiStrength(null);
+  }, [character]);
 
   if (!character) return <p style={{ padding: '2rem', color: 'var(--text-3)' }}>Character generation requires local career data. Use the Build tab instead.</p>;
 
-  const effectiveStats = health
-    ? { ...character.stats, Str: health.Str, Dex: health.Dex, End: health.End }
-    : character.stats;
-  const allStats = { ...effectiveStats, ...(character.psionics ? { Psi: character.psionics.rating } : {}) };
+  const effectiveStats = {
+    ...character.stats,
+    ...(health ? { Str: health.Str, Dex: health.Dex, End: health.End } : {}),
+    ...(psiStrength ? { Psi: psiStrength.Psi } : {}),
+  };
+  const allStats = effectiveStats;
 
   function makeRoll(patch) {
     const d1 = roll6(), d2 = roll6();
@@ -938,13 +946,17 @@ function CharacterOutput({ character, showHistory }) {
 
   return (
     <div className={styles.characterSheet}>
-      <CharacterHeader character={character} onRoll={handleStatRoll} health={health} onHealthChange={handleHealthChange} />
+      <CharacterHeader
+        character={character}
+        onRoll={handleStatRoll}
+        health={health}
+        onHealthChange={handleHealthChange}
+        psiStrength={psiStrength}
+        onPsiStrengthChange={setPsiStrength}
+      />
       <div className={styles.sheetBody}>
-        <SkillsSection skills={character.skills} onRoll={handleSkillRoll} />
+        <SkillsSection skills={character.skills} onRoll={handleSkillRoll} psionBookEnabled={psionBookEnabled} />
         <CombatTable combat={character.combat} onRoll={handleWeaponRoll} />
-        <div className={styles.infoRow}>
-          <PsionicsSection psionics={character.psionics} />
-        </div>
         <PlayAssets character={character} />
         <SpacecraftSection spacecraft={character.spacecraft} />
         <HomeworldSection homeworld={character.homeworld} />
@@ -974,8 +986,9 @@ function statHealthClass(name, health) {
   return '';
 }
 
-function CharacterHeader({ character, onRoll, health, onHealthChange }) {
+function CharacterHeader({ character, onRoll, health, onHealthChange, psiStrength, onPsiStrengthChange }) {
   const [damageInput, setDamageInput] = useState('');
+  const [psiInput, setPsiInput] = useState('');
 
   const roleText = [...character.careerPath].reverse().map((item, index) => {
     const title = item.title ? `${item.title} ` : '';
@@ -997,6 +1010,18 @@ function CharacterHeader({ character, onRoll, health, onHealthChange }) {
         _maxStr: character.stats.Str,
         _maxDex: character.stats.Dex,
         _maxEnd: character.stats.End,
+      });
+    }
+  }
+
+  function togglePsiStrength() {
+    if (psiStrength) {
+      onPsiStrengthChange(null);
+    } else {
+      const maxPsi = character.psionics?.rating ?? character.stats.Psi ?? 0;
+      onPsiStrengthChange({
+        Psi: maxPsi,
+        _maxPsi: maxPsi,
       });
     }
   }
@@ -1032,7 +1057,30 @@ function CharacterHeader({ character, onRoll, health, onHealthChange }) {
     onHealthChange({ ...health, [statName]: next });
   }
 
+  function applyPsiCost() {
+    if (!psiStrength) return;
+    const amount = Math.max(0, Number.parseInt(psiInput, 10) || 0);
+    if (amount === 0) { setPsiInput(''); return; }
+    onPsiStrengthChange({ ...psiStrength, Psi: Math.max(0, psiStrength.Psi - amount) });
+    setPsiInput('');
+  }
+
+  function adjustPsi(delta) {
+    if (!psiStrength) return;
+    const maxPsi = psiStrength._maxPsi ?? character.psionics?.rating ?? character.stats.Psi ?? 0;
+    const next = Math.max(0, Math.min(maxPsi, psiStrength.Psi + delta));
+    onPsiStrengthChange({ ...psiStrength, Psi: next });
+  }
+
   const status = healthStatus(health);
+  const hasPsionicTalents = Boolean(character.psionics?.talents?.length);
+  const psiMax = character.psionics?.rating ?? character.stats.Psi ?? 0;
+  const psiCurrent = psiStrength ? psiStrength.Psi : psiMax;
+  const psiTrackedMax = psiStrength?._maxPsi ?? psiMax;
+  const psiClass = psiStrength && psiCurrent === 0
+    ? styles.statDamaged0
+    : (psiStrength && psiCurrent < psiTrackedMax ? styles.statDamagedAmber : '');
+  const psiMod = modifier(psiCurrent);
 
   return (
     <header className={styles.characterHeader}>
@@ -1073,11 +1121,25 @@ function CharacterHeader({ character, onRoll, health, onHealthChange }) {
             </div>
           );
         })}
-        {character.psionics && (
-          <div className={`${styles.statBox} ${styles.rollable}`} role="button" tabIndex={0} onClick={() => onRoll('Psi', modifier(character.psionics.rating))} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onRoll('Psi', modifier(character.psionics.rating))}>
+        {hasPsionicTalents && (
+          <div className={`${styles.statBox} ${styles.rollable} ${psiClass}`} role="button" tabIndex={0} onClick={() => onRoll('Psi', psiMod)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onRoll('Psi', psiMod)}>
             <span className={styles.statLabel}>Psi</span>
-            <span className={styles.statValue}>{character.psionics.rating.toString(16).toUpperCase()}</span>
-            <span className={styles.statMod}>{modifier(character.psionics.rating) >= 0 ? `+${modifier(character.psionics.rating)}` : modifier(character.psionics.rating)}</span>
+            <span className={styles.statValue}>{formatCharacteristicValue(psiMax)}</span>
+            {psiStrength && (
+              <span className={styles.statCurrentValue}>{formatCharacteristicValue(psiCurrent)}/{formatCharacteristicValue(psiTrackedMax)}</span>
+            )}
+            <span className={styles.statMod}>{psiMod >= 0 ? `+${psiMod}` : psiMod}</span>
+          </div>
+        )}
+        {hasPsionicTalents && (
+          <div className={styles.statBoxToggle}>
+            <button
+              type="button"
+              className={psiStrength ? styles.healthResetBtn : styles.healthTrackBtn}
+              onClick={togglePsiStrength}
+            >
+              {psiStrength ? 'Reset Psi' : 'Track Psi'}
+            </button>
           </div>
         )}
         <div className={styles.statBoxToggle}>
@@ -1120,6 +1182,32 @@ function CharacterHeader({ character, onRoll, health, onHealthChange }) {
           )}
         </div>
       )}
+      {psiStrength && (
+        <div className={`${styles.healthControls} ${styles.psiControls}`}>
+          <div className={styles.healthDamageRow}>
+            <input
+              type="number"
+              className={styles.healthDamageInput}
+              min="0"
+              placeholder="Cost"
+              value={psiInput}
+              onChange={(e) => setPsiInput(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && applyPsiCost()}
+            />
+            <button type="button" className={styles.healthApplyBtn} onClick={applyPsiCost}>Apply</button>
+          </div>
+          <div className={styles.healthAdjustRow}>
+            <div className={styles.healthAdjust}>
+              <span>Psi</span>
+              <button type="button" className={styles.healthAdjBtn} onClick={() => adjustPsi(1)}>+1</button>
+              <button type="button" className={styles.healthAdjBtn} onClick={() => adjustPsi(-1)}>-1</button>
+            </div>
+          </div>
+          <div className={`${styles.healthStatus} ${styles.psiStatus}`}>
+            Psi {formatCharacteristicValue(psiCurrent)}/{formatCharacteristicValue(psiTrackedMax)}
+          </div>
+        </div>
+      )}
     </header>
   );
 }
@@ -1133,12 +1221,14 @@ function Metric({ label, value, mono = false }) {
   );
 }
 
-function buildSkillEntries(skills) {
+export function buildSkillEntries(skills, { psionBookEnabled = false } = {}) {
   const extraBases = Object.keys(skills)
     .map((name) => name.replace(/\s*\(.+\)$/, ''))
     .filter((base) => !CORE_SKILLS.includes(base))
+    .filter((base) => !BOOK04_SKILL_LIST.includes(base))
     .sort((a, b) => a.localeCompare(b));
-  const bases = [...CORE_SKILLS, ...new Set(extraBases)];
+  const book04Bases = psionBookEnabled ? BOOK04_SKILL_LIST : [];
+  const bases = [...CORE_SKILLS, ...book04Bases, ...new Set(extraBases)];
   return bases.map((base) => {
     const specs = Object.entries(skills)
       .filter(([name]) => name.startsWith(`${base} (`))
@@ -1149,8 +1239,8 @@ function buildSkillEntries(skills) {
   });
 }
 
-function SkillsSection({ skills, onRoll }) {
-  const entries = buildSkillEntries(skills);
+function SkillsSection({ skills, onRoll, psionBookEnabled = false }) {
+  const entries = buildSkillEntries(skills, { psionBookEnabled });
   const joat = skills['Jack of all Trades'] ?? 0;
   const unskilledDm = Math.min(0, -3 + joat);
   const unskilledNote = joat > 0 ? `Jack of all Trades ${joat}` : 'unskilled';
@@ -1241,27 +1331,6 @@ function CareerSummary({ history }) {
 }
 
 
-function PsionicsSection({ psionics }) {
-  if (!psionics) return null;
-  return (
-    <section className={`${styles.sheetPanel} ${styles.psionicsPanel}`} aria-label="Psionics">
-      <div className={styles.sectionHeader}>
-        <p className={styles.kicker}>Psionics</p>
-        <h3>Powers</h3>
-      </div>
-      <Metric label="Psi rating" value={String(psionics.rating)} mono />
-      <div className={styles.powerList}>
-        {psionics.talents.map((talent) => (
-          <div key={talent.name}>
-            <strong>{talent.name} {talent.level}</strong>
-            <span>{talent.powers.join(', ')}</span>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 function HomeworldSection({ homeworld }) {
   if (!homeworld || homeworld.mode === 'chthonian') return null;
   return (
@@ -1281,6 +1350,9 @@ function HomeworldSection({ homeworld }) {
             <div><dt>Government</dt><dd>{homeworld.governmentDesc}</dd></div>
             <div><dt>Law Level</dt><dd>{homeworld.lawDesc} ({homeworld.law})</dd></div>
             <div><dt>Tech Level</dt><dd>TL{homeworld.techLevel}</dd></div>
+            {homeworld.psiTechLevel != null && (
+              <div><dt>Psi Tech</dt><dd>PTL{homeworld.psiTechLevel} — {homeworld.psiTechDesc}</dd></div>
+            )}
             <div><dt>Trade Codes</dt><dd>{homeworld.tradeCodes.join(', ')}</dd></div>
             <div><dt>Background Skills</dt><dd>{homeworld.backgroundSkills.join(', ')}</dd></div>
           </dl>
@@ -1343,6 +1415,12 @@ function consolidateCounts(items, getKey) {
 function PlayAssets({ character }) {
   const injuries = character.injuries.map((injury) => injury.label);
   const isArmor = (item) => equipmentMeta(item.name)?.protection !== undefined || item.protection !== undefined;
+  const psionicConsequences = [
+    character.psionics?.trauma ? `Psionic Trauma ${character.psionics.trauma}: ${character.psionics.traumaEffect}` : null,
+    ...(character.psionics?.modifiers?.efficientPowers ?? []),
+    ...(character.psionics?.modifiers?.lostPowers ?? []),
+    ...(character.psionics?.modifiers?.notes ?? []),
+  ].filter(Boolean);
 
   const nonArmorEquipment = character.equipment.filter((item) => !isArmor(item));
   const consolidatedEquip = consolidateCounts(nonArmorEquipment, (e) => e.name);
@@ -1370,6 +1448,7 @@ function PlayAssets({ character }) {
     { title: 'Contacts', items: character.contacts ?? [], always: true },
     { title: 'Enemies', items: character.enemies ?? [], always: true },
     { title: 'Injuries', items: injuries },
+    { title: 'Psionic Effects', items: psionicConsequences },
   ].filter((b) => b.always || b.items.length > 0);
 
   if (blocks.length === 0) return null;
@@ -1631,6 +1710,7 @@ function formatWorldMarkdown(world) {
 - Government: ${world.governmentDesc}
 - Law Level: ${world.lawDesc} (${world.law})
 - Tech Level: TL${world.techLevel}
+- Psi Tech: PTL${world.psiTechLevel} — ${world.psiTechDesc}
 - Trade Codes: ${world.tradeCodes.join(', ')}
 - Background Skills: ${world.backgroundSkills.join(', ')}
 `;
@@ -1672,9 +1752,6 @@ function formatCharacterMarkdown(character, showHistory) {
   const combat = character.combat
     .map((item) => `- ${item.weapon}: attack ${signed(item.attackDm)}, ${item.damage}, ${item.range}, ${item.traits}; ${item.skill} ${item.skillLevel === null ? 'untrained' : item.skillLevel}`)
     .join('\n');
-  const psionics = character.psionics
-    ? `\n\n## Psionics\n\n- Psi rating: ${character.psionics.rating}\n${character.psionics.talents.map((talent) => `- ${talent.name} ${talent.level}: ${talent.powers.join(', ')}`).join('\n')}`
-    : '';
   const personality = character.personality
     ? `\n\n## Personality\n\n- Type: ${character.personality.type}\n- Primary: ${character.personality.primary}\n- Secondary: ${character.personality.secondary}\n- Quirk: ${character.personality.quirk}\n- Drive: ${character.personality.drive}`
     : '';
@@ -1714,7 +1791,7 @@ ${equipment || '- None'}
 
 ## Combat
 
-${combat || '- None'}${spacecraft}${psionics}${personality}${history}
+${combat || '- None'}${spacecraft}${personality}${history}
 `;
 }
 

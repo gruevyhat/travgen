@@ -4,12 +4,12 @@ import bStyles from './CharacterBuilder.module.css';
 import { rollStat, rollPsiValue, formatCharacteristicValue, formatUpp, modifier, STAT_METHODS, PSI_OPTIONS } from './generators/stats.js';
 import {
   CAREER_EXPANSIONS, CAMPAIGN_MODES, WORLDS, ETHNICITIES, GENDERS,
-  careerCatalog, careerGroups, rankTitle,
+  careerCatalog, careerGroups, isPsionicCareer, rankTitle,
   buildCareers, buildFallbackCareers, generateHomeworld,
   backgroundSkillCount, chooseBackgroundSkills,
   qualify, draftOrDrift, canEnterCareer,
-  startCareerSegment, careerTermCount, basicTrainingCount,
-  getSkillSlice, gainSkill, normalizeSpecialtySkills, resolveAwardedSkill,
+  startCareerSegment, careerTermCount, resolveBasicTraining,
+  gainSkill, normalizeSpecialtySkills, resolveAwardedSkill,
   rollCheck, shouldAttemptCommission,
   resolveMishap, resolveCareerEvent, rollCareerTable,
   termRecord, blankTerm, rankRoll, rankForTerm,
@@ -49,7 +49,7 @@ function restoreAcc(snapshot, original) {
 
 const DEFAULT_OPTIONS = {
   name: '', gender: '', homeworld: '', campaignMode: 'standard',
-  method: 'normal', psi: '', terms: '3', personality: true,
+  method: 'normal', psi: 'traditional', terms: '3', personality: true,
   expansions: {
     psion: false, chthonianStars: false, dilettante: false, agent: false,
     scoundrel: false, mercenary: false, highGuard: false, scoutBook: false, merchantPrince: false,
@@ -105,6 +105,15 @@ function makeAcc(options) {
     lifeEvents: [],
     aging: [],
     debts: [],
+    psionState: {
+      trauma: 0,
+      traumaIgnore: 0,
+      talentDms: [],
+      powerDms: [],
+      efficientPowers: [],
+      lostPowers: [],
+      notes: [],
+    },
     credits: 0,
     cashRolls: 0,
     termIndex: 0,
@@ -191,7 +200,7 @@ export function CharacterBuilder({ onViewCharacter }) {
     const gender = a.options.gender || randomGender(a.rng);
     const name = a.options.name || generateName(a.rng, { gender });
     a.options = { ...a.options, name, gender };
-    a.history[1] = ` Starting UPP: ${formatUpp(a.stats)} [${averageCore(a.stats).toFixed(1)}]`;
+    a.history[1] = ` Starting UPP: ${formatUpp(a.stats, a.options.psi ? a.stats.Psi : null)} [${averageCore(a.stats).toFixed(1)}]`;
     const newBg = backgroundSkillCount(a.stats.Edu);
     if (newBg !== a.backgroundSkills.length) {
       const newBgList = chooseBackgroundSkills(a.rng, a.homeworld, newBg);
@@ -251,7 +260,11 @@ export function CharacterBuilder({ onViewCharacter }) {
     a.history.push(`TERM ${a.termIndex}`);
 
     // Qualification
-    const qualResult = qualify(a.rng, stats, table, career, enteredCareers, a.newCareer, pending);
+    const qualResult = qualify(a.rng, stats, table, career, enteredCareers, a.newCareer, pending, {
+      age: 18 + (a.termIndex * 4),
+      skills: a.skills,
+      termIndex: a.termIndex,
+    });
     a.currentTerm.Qualification = qualResult;
     a.currentTerm.Q = qualResult.success;
     a.currentTerm.steps.push({
@@ -295,12 +308,11 @@ export function CharacterBuilder({ onViewCharacter }) {
     }
 
     // Basic training
-    const btCount = basicTrainingCount(a.termIndex, a.newCareer, a.terms, actualCareer);
-    a.currentTerm.BT = btCount;
+    const basicTraining = resolveBasicTraining(a.rng, a.termIndex, a.newCareer, a.terms, actualCareer, actualSpec, a.skills);
+    a.currentTerm.BT = basicTraining?.entries?.length ?? 0;
     let basicTrainingGained = [];
-    if (btCount) {
-      const basic = getSkillSlice(actualCareer, actualSpec, 'BT');
-      const learned = a.termIndex === 0 ? basic : [basic[Math.floor(a.rng() * basic.length)]];
+    if (basicTraining?.entries?.length) {
+      const learned = basicTraining.entries;
       const resolvedLearned = learned.map(([skill, value]) => [resolveAwardedSkill(a.rng, a.skills, skill), value]);
       resolvedLearned.forEach(([skill, value]) => {
         gainSkill(a.skills, skill, value);
@@ -309,9 +321,9 @@ export function CharacterBuilder({ onViewCharacter }) {
       basicTrainingGained = resolvedLearned.map(([skill]) => `${skill} ${a.skills[skill]}`);
       a.currentTerm.steps.push({
         stage: 'Basic Training',
-        roll: a.termIndex === 0 ? 'all service skills' : 'automated pick',
+        roll: basicTraining.roll,
         result: basicTrainingGained.join(', '),
-        detail: a.termIndex === 0 ? 'First career grants all service skills at level 0.' : 'New career grants one service skill.',
+        detail: basicTraining.detail,
       });
     }
 
@@ -405,6 +417,7 @@ export function CharacterBuilder({ onViewCharacter }) {
       contacts: a.contacts, enemies: a.enemies, awards: a.awards, lifeEvents: a.lifeEvents,
       injuries: a.injuries, career: a.currentCareer, spec: a.currentSpec,
       skills: a.skills, currentSegment: a.currentSegment, pending: a.pending,
+      psionics: a.psionState,
       setCredits: (v) => { a.credits = v; }, creditsRef: () => a.credits,
     };
     const event = termRecord(
@@ -625,6 +638,7 @@ export function CharacterBuilder({ onViewCharacter }) {
       contacts: a.contacts, enemies: a.enemies, awards: a.awards, lifeEvents: a.lifeEvents,
       injuries: a.injuries, career: a.currentCareer, spec: a.currentSpec,
       skills: a.skills, currentSegment: a.currentSegment, pending: a.pending,
+      psionics: a.psionState,
       setCredits: (v) => { a.credits = v; }, creditsRef: () => a.credits,
     }, a.history, choices), a.termIndex, a.currentCareer, a.currentSpec);
     a.currentTerm.event = event;
@@ -651,6 +665,7 @@ export function CharacterBuilder({ onViewCharacter }) {
       contacts: a.contacts, enemies: a.enemies, injuries: a.injuries,
       lifeEvents: a.lifeEvents, career: a.currentCareer, spec: a.currentSpec,
       skills: a.skills, awards: a.awards, currentSegment: a.currentSegment, pending,
+      psionics: a.psionState,
       creditsRef: () => a.credits, setCredits: (v) => { a.credits = v; },
     }, choices), a.termIndex, a.currentCareer, a.currentSpec);
     a.currentTerm.mishap = mishap;
@@ -843,7 +858,9 @@ export function CharacterBuilder({ onViewCharacter }) {
     }
 
     a.terms.push(term);
-    if (a.stats.Psi !== undefined) a.stats.Psi = Math.max(0, a.stats.Psi - 1);
+    if (a.stats.Psi !== undefined && !isPsionicCareer(a.currentCareer)) {
+      a.stats.Psi = Math.max(0, a.stats.Psi - 1);
+    }
 
     if (leavingCareer) {
       const rollsTotal = musterOutRollCount(currentSegment);
@@ -999,7 +1016,7 @@ export function CharacterBuilder({ onViewCharacter }) {
     for (const debt of debts) a.credits -= debt.amount;
 
     const combat = buildCombatTable(equipment, skills, stats);
-    const psionics = buildPsionics(skills, stats, terms, options);
+    const psionics = buildPsionics(skills, stats, terms, options, a.psionState);
     const spacecraft = generateSpacecraft(rng, careerPath, benefits, equipment);
     const resume = buildResume({ terms, skills, benefits, equipment, contacts, enemies, awards, injuries, events, mishaps, lifeEvents, careerPath });
     const bio = buildCharacterBio({ name: characterName, gender: characterGender, homeworld, backgroundSkills: backgroundSkills.map(([skill]) => skill), careerPath, events, mishaps, lifeEvents });
@@ -1113,7 +1130,7 @@ export function CharacterBuilder({ onViewCharacter }) {
             <SetupPhase options={options} setOptions={setOptions} onStart={handleStart} />
           )}
           {phase === 'stats' && rolledStats && (
-            <StatsPhase stats={rolledStats} onRerollAll={handleRerollAll} onSwap={handleSwapStats} onConfirm={handleConfirmStats} />
+            <StatsPhase stats={rolledStats} psiEnabled={Boolean(options.psi)} onRerollAll={handleRerollAll} onSwap={handleSwapStats} onConfirm={handleConfirmStats} />
           )}
           {phase === 'background' && phaseData && (
             <BackgroundPhase data={phaseData} onContinue={handleBeginCareers} />
@@ -1313,14 +1330,15 @@ function SetupPhase({ options, setOptions, onStart }) {
 
 // ── Stats phase ──────────────────────────────────────────────────────────────
 
-function StatsPhase({ stats, onRerollAll, onSwap, onConfirm }) {
+function StatsPhase({ stats, psiEnabled, onRerollAll, onSwap, onConfirm }) {
   const [dragging, setDragging] = useState(null);
   const [over, setOver] = useState(null);
-  const upp = formatUpp(stats);
+  const upp = formatUpp(stats, psiEnabled ? stats.Psi : null);
   const values = STAT_NAMES.map((name) => stats[name] ?? 0);
   const avgValue = values.reduce((sum, value) => sum + value, 0) / values.length;
   const avg = avgValue.toFixed(1);
   const stdev = Math.sqrt(values.reduce((sum, value) => sum + ((value - avgValue) ** 2), 0) / values.length).toFixed(1);
+  const psiMod = modifier(stats.Psi ?? 7);
 
   function handleDragStart(e, name) {
     setDragging(name);
@@ -1350,7 +1368,7 @@ function StatsPhase({ stats, onRerollAll, onSwap, onConfirm }) {
       <div className={bStyles.phaseHeader}>
         <p className={styles.kicker}>Step 1</p>
         <h2>Characteristic Rolls</h2>
-        <p className={bStyles.phaseDesc}>Drag rows to reorder, or reroll all characteristics.</p>
+        <p className={bStyles.phaseDesc}>Drag core rows to reorder, or reroll all characteristics.</p>
       </div>
       <div className={bStyles.phaseBody}>
         <div className={bStyles.statsGrid}>
@@ -1370,6 +1388,14 @@ function StatsPhase({ stats, onRerollAll, onSwap, onConfirm }) {
               <span className={bStyles.statRollMod}>{modifier(stats[name] ?? 7) >= 0 ? `+${modifier(stats[name] ?? 7)}` : modifier(stats[name] ?? 7)}</span>
             </div>
           ))}
+        </div>
+        <div className={bStyles.psiRollBlock}>
+          <div className={`${bStyles.statRollRow} ${bStyles.psiRollRow}`}>
+            <span className={bStyles.statFixedHandle}></span>
+            <span className={bStyles.statRollName}>PSI</span>
+            <span className={bStyles.statRollValue}>{formatCharacteristicValue(stats.Psi)}</span>
+            <span className={bStyles.statRollMod}>{psiMod >= 0 ? `+${psiMod}` : psiMod}</span>
+          </div>
         </div>
         <div className={bStyles.statSummary}>
           <strong>UPP: {upp}</strong>
@@ -1411,6 +1437,13 @@ function BackgroundPhase({ data, onContinue }) {
             <div className={bStyles.hwStat}>
               <span className={bStyles.hwLabel}>Tech Level</span>
               <span className={bStyles.hwValue}>TL-{hw.techLevel}</span>
+            </div>
+          )}
+          {hw.psiTechLevel != null && (
+            <div className={bStyles.hwStat}>
+              <span className={bStyles.hwLabel}>Psi Tech</span>
+              <span className={bStyles.hwValue}>PTL-{hw.psiTechLevel}</span>
+              {hw.psiTechDesc && <span className={bStyles.hwDesc}>{hw.psiTechDesc}</span>}
             </div>
           )}
           {hw.atmosphere != null && (
@@ -2125,7 +2158,7 @@ function AgingPhase({ data, onContinue }) {
 function CharSheet({ acc }) {
   if (!acc?.stats) return null;
   const { stats, skills, terms, benefits, credits, options, homeworld } = acc;
-  const upp = formatUpp(stats);
+  const upp = formatUpp(stats, options.psi ? stats.Psi : null);
   const skillEntries = Object.entries(skills).filter(([, v]) => v >= 0).sort(([a], [b]) => a.localeCompare(b));
 
   return (

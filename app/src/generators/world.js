@@ -30,6 +30,26 @@ export const POP_DESCS = [
   'Millions', 'Tens of millions', 'Hundreds of millions', 'Billions', 'Tens of billions',
 ];
 
+export const PSI_TECH_DESCS = [
+  'Gifts from gods, devils, or demons',
+  'Magical or sorcerous powers',
+  'Witchcraft opposed to scientific learning',
+  'Supernatural science with early investigations',
+  'Accepted but beyond scientific understanding',
+  'Scientific research begins under social scepticism',
+  'Evidence and identification methods emerge',
+  'Psionic potential can be identified',
+  'Basic psionic training is understood',
+  'Trained psions have some social acceptance',
+  'Integrated into commerce, industry, and military use',
+  'Psionically powered devices are available',
+  'Advanced psionic talents are understood',
+  'Basic talents replace some conventional practices',
+  'Advanced talents replace some conventional practices',
+  'Inter-dimensional psionics may be achieved',
+  'Transcendent psionic society',
+];
+
 const WORLD_SYLLABLES = [
   'al', 'ar', 'bek', 'cen', 'dar', 'el', 'for', 'gal', 'het', 'il',
   'jan', 'kath', 'lor', 'men', 'nar', 'os', 'par', 'ret', 'sol', 'ten',
@@ -81,6 +101,10 @@ function populationTechModifier(population) {
   return 0;
 }
 
+function psiTechLevelFor(rng, techLevel) {
+  return Math.max(0, Math.min(16, techLevel + d6(rng) - d6(rng)));
+}
+
 export function generateWorldName(rng) {
   const length = choice(rng, [2, 2, 3, 3, 3]);
   const raw = Array.from({ length }, () => choice(rng, WORLD_SYLLABLES)).join('');
@@ -124,6 +148,7 @@ function buildWorldFromRng(rng, name) {
   const government = Math.max(0, d6(rng, 2) - 7 + population);
   const law = Math.max(0, d6(rng, 2) - 7 + government);
   const techLevel = Math.max(0, d6(rng) + starportTechModifier(starport) + populationTechModifier(population));
+  const psiTechLevel = psiTechLevelFor(rng, techLevel);
   const tradeCodes = tradeCodesFor({ size, atmosphere, hydrographics, population, techLevel });
   const backgroundSkills = backgroundSkillsFor(tradeCodes);
   const upp = `${starport.replace('Class ', '')}${ehex(size)}${ehex(atmosphere)}${ehex(hydrographics)}${ehex(population)}${ehex(government)}${ehex(law)}-${ehex(techLevel)}`;
@@ -139,6 +164,8 @@ function buildWorldFromRng(rng, name) {
     government,
     law,
     techLevel,
+    psiTechLevel,
+    psiTechDesc: PSI_TECH_DESCS[psiTechLevel] ?? PSI_TECH_DESCS[16],
     tradeCodes,
     backgroundSkills,
     summary: `${name} ${upp}`,

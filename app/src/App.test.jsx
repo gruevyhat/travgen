@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'react-dom/server';
-import App, { appStateFromSearch, queryForActiveState } from './App.jsx';
+import App, { appStateFromSearch, buildSkillEntries, queryForActiveState } from './App.jsx';
 
 describe('App', () => {
   it('exports a React component', () => {
@@ -19,6 +19,7 @@ describe('App', () => {
     expect(markup).toContain('Contacts');
     expect(markup).toContain('Enemies');
     expect(markup).toContain('Tech Level');
+    expect(markup).toContain('Psi Tech');
   });
 
   it('hydrates generator state from URL search params', () => {
@@ -31,6 +32,26 @@ describe('App', () => {
     expect(state.characterForm.expansions.psion).toBe(true);
     expect(state.characterForm.expansions.agent).toBe(true);
     expect(state.characterForm.careerPlan[0]).toEqual({ career: 'Agent', spec: 'Law Enforcement' });
+  });
+
+  it('uses traditional psi as the default character option', () => {
+    const state = appStateFromSearch('?tool=character');
+
+    expect(state.characterForm.psi).toBe('traditional');
+  });
+
+  it('adds Book 04 skills only when enabled and psionic talents only when known', () => {
+    const withoutBook = buildSkillEntries({});
+    const withBook = buildSkillEntries({}, { psionBookEnabled: true });
+    const withTalent = buildSkillEntries({ Telepathy: 0 }, { psionBookEnabled: true });
+
+    expect(withoutBook.some((entry) => entry.base === 'Discipline')).toBe(false);
+    expect(withBook.some((entry) => entry.base === 'Discipline')).toBe(true);
+    expect(withBook.some((entry) => entry.base === 'Telepathy')).toBe(false);
+    expect(withTalent.find((entry) => entry.base === 'Telepathy')).toMatchObject({
+      level: 0,
+      absent: false,
+    });
   });
 
   it('serializes generated share links with seed and character options', () => {

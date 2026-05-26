@@ -1,0 +1,496 @@
+const e = (name, value = 0) => [name, value];
+const s = (name) => [name, 1];
+
+const basicTalents = ['Awareness', 'Clairvoyance', 'Telekinesis', 'Telepathy', 'Teleportation'];
+const advancedTalents = [
+  'Aura Perception',
+  'Dimensional Manipulation',
+  'Energy Kinesis',
+  'Machine Symbiosis',
+  'Personal Enhancement',
+  'Projection',
+  'Psionic Attack',
+  'Psionic Defence',
+  'Ship Integration',
+  'Tapping',
+  'Temporal Manipulation',
+];
+
+function skillTable({ personal, service, specialist, advanced = null }) {
+  const base = [...service, ...personal, ...service, ...specialist];
+  return advanced ? [...base, ...advanced] : base;
+}
+
+function sameRanks(entry) {
+  return [entry, entry, entry];
+}
+
+export const BOOK04_PSION_SKILLS = [...new Set([
+  'Discipline',
+  'Lore',
+  'Temporal Paradox',
+  'Temporal Manipulation',
+  'Dimensional Manipulation',
+  'Machine Symbiosis',
+  ...basicTalents,
+  ...advancedTalents,
+])];
+
+export const BASIC_PSIONIC_TALENTS = basicTalents;
+export const ADVANCED_PSIONIC_TALENTS = advancedTalents;
+export const PSIONIC_TALENTS = [...basicTalents, 'Special Psionic Talent', ...advancedTalents];
+
+export const PSIONIC_POWERS = {
+  Telepathy: [
+    'Life Detection',
+    'Telempathy',
+    'Read Surface Thoughts',
+    'Send Thoughts',
+    'Probe',
+    'Assault',
+    'Shield',
+  ],
+  Clairvoyance: [
+    'Sense',
+    'Tactical Awareness',
+    'Clairvoyance',
+    'Clairaudience',
+    'Clairsentience',
+  ],
+  Telekinesis: [
+    'Telekinesis',
+    'Flight',
+    'Telekinetic Punch',
+    'Microkinesis',
+    'Pyrokinesis',
+  ],
+  Awareness: [
+    'Suspended Animation',
+    'Enhanced Awareness',
+    'Psionically Enhanced Strength',
+    'Psionically Enhanced Endurance',
+    'Regeneration',
+    'Body Armour',
+  ],
+  Teleportation: ['Teleportation'],
+  'Aura Perception': ['Read Aura', 'Project Aura', 'Mask Aura', 'Aura Sight'],
+  'Dimensional Manipulation': [
+    'Dimensional Awareness',
+    'Dimensional Communication',
+    'Dimensional Shift',
+    'Dimensional Door',
+    'Dimensional Rift',
+  ],
+  'Energy Kinesis': ['Electrokinesis', 'Photokinesis', 'Cryokinesis', 'Thermokinesis'],
+  'Machine Symbiosis': ['Interrogate', 'Control', 'Operate', 'Interface'],
+  'Personal Enhancement': ['Enhanced Acrobatics', 'Enhanced Art', 'Enhanced Charisma'],
+  Projection: ['Out of Body Experience', 'Project Personality', 'Project Emotion', 'Glamour'],
+  'Psionic Attack': ['Pain', 'Paralysis', 'Mind Blast', 'Mind Switch'],
+  'Psionic Defence': ['Mental Shield', 'Reflect Attack', 'Fortress Mind'],
+  'Ship Integration': ['Ship Link', 'Multiple Operation', 'Ship Sense', 'Ship Avatar'],
+  Tapping: ['Tap Psi', 'Tap Emotion', 'Tap Life', 'Tap Group'],
+  'Temporal Manipulation': [
+    'Temporal Awareness',
+    'Temporal Communication',
+    'Time Shift',
+    'Temporal Freeze',
+    'Paradox Adjustment',
+  ],
+  'Special Psionic Talent': ['Custom Basic Power Selection'],
+};
+
+const commonAgencyEvents = {
+  personal: [s('Str'), s('Dex'), s('End'), s('Psi'), s('Int'), e('Psi Talent (any already trained in)', 0)],
+  service: [e('Drive (any)'), e('Athletics'), e('Gun Combat (any)'), e('Admin'), e('Melee (any)'), e('New Basic Talent')],
+  advanced: [e('Comms'), e('Investigate'), e('Computers'), e('Deception'), e('Leadership'), e('Stealth')],
+};
+
+export const PSION_BOOK04 = {
+  careers: {
+    'Dedicated Psion Agency': {
+      Research: { Surv: ['End', 5], Qual: ['Psi', 6], Adv: ['Int', 8] },
+      Pursuit: { Surv: ['Psi', 6], Qual: ['Psi', 6], Adv: ['End', 7] },
+      Liaison: { Surv: ['Int', 8], Qual: ['Psi', 6], Adv: ['Soc', 8] },
+    },
+    'Psion Agents': {
+      'Law Enforcement': { Surv: ['End', 7], Qual: ['Int', 7], Adv: ['Int', 7] },
+      Operations: { Surv: ['Dex', 9], Qual: ['Int', 7], Adv: ['Int', 5] },
+      Corporate: { Surv: ['End', 5], Qual: ['Int', 7], Adv: ['Int', 9] },
+    },
+    'Psion Army': {
+      Intelligence: { Surv: ['Int', 5], Qual: ['Psi', 6], Adv: ['Edu', 9] },
+      Infantry: { Surv: ['Str', 7], Qual: ['Psi', 6], Adv: ['Psi', 7] },
+      'Special Forces': { Surv: ['Psi', 9], Qual: ['Psi', 6], Adv: ['Int', 9] },
+    },
+    'Psion Drifter': {
+      Barbarian: { Surv: ['End', 9], Qual: [null, null], Adv: ['Str', 9] },
+      Wanderer: { Surv: ['End', 9], Qual: [null, null], Adv: ['Int', 9] },
+      Scavenger: { Surv: ['Dex', 9], Qual: [null, null], Adv: ['End', 9] },
+    },
+    'Psion Navy': {
+      'Line/Crew': { Surv: ['Int', 5], Qual: ['Int', 8], Adv: ['Edu', 9] },
+      'Engineering/Gunnery': { Surv: ['Int', 7], Qual: ['Int', 8], Adv: ['Edu', 7] },
+      'Psion Auxiliary': { Surv: ['Int', 7], Qual: ['Int', 8], Adv: ['Psi', 9] },
+    },
+    'Psion Rogue': {
+      Thief: { Surv: ['Int', 7], Qual: ['Dex', 7], Adv: ['Dex', 5] },
+      'Mind Stealer': { Surv: ['Int', 7], Qual: ['Dex', 7], Adv: ['Psi', 7] },
+      Corsair: { Surv: ['Dex', 7], Qual: ['Dex', 7], Adv: ['Int', 5] },
+    },
+    'Psion Scholar': {
+      Student: { Surv: ['Edu', 5], Qual: ['Int', 7], Adv: ['Int', 11] },
+      Scientist: { Surv: ['Edu', 5], Qual: ['Int', 7], Adv: ['Int', 9] },
+      Physician: { Surv: ['Edu', 5], Qual: ['Int', 7], Adv: ['Int', 9] },
+    },
+    'Psion Scouts': {
+      'X-Boat': { Surv: ['End', 5], Qual: ['Int', 5], Adv: ['Psi', 11] },
+      Survey: { Surv: ['End', 7], Qual: ['Int', 5], Adv: ['Int', 9] },
+      Exploration: { Surv: ['End', 9], Qual: ['Int', 5], Adv: ['Edu', 7] },
+    },
+    'Underground Psion Network': {
+      Resistance: { Surv: ['Int', 8], Qual: ['Psi', 3], Adv: ['Dex', 7] },
+      'Fifth Columnist': { Surv: ['Soc', 6], Qual: ['Psi', 3], Adv: ['Int', 9] },
+      Saboteur: { Surv: ['End', 9], Qual: ['Psi', 3], Adv: ['Psi', 7] },
+    },
+    'Temporal Agency': {
+      Warden: { Surv: ['Int', 8], Qual: ['Temporal Manipulation', 7], Adv: ['Dex', 7] },
+      Monitor: { Surv: ['Soc', 6], Qual: ['Temporal Manipulation', 7], Adv: ['Int', 9] },
+      Nomad: { Surv: ['End', 9], Qual: ['Temporal Manipulation', 7], Adv: ['Psi', 7] },
+    },
+    'Inter-Dimensional Agency': {
+      Troubleshooter: { Surv: ['End', 7], Qual: ['Dimensional Manipulation', 7], Adv: ['Int', 7] },
+      'Dimensional Agent': { Surv: ['Psi', 6], Qual: ['Dimensional Manipulation', 7], Adv: ['Int', 9] },
+      Wayfarer: { Surv: ['Psi', 7], Qual: ['Dimensional Manipulation', 7], Adv: ['End', 7] },
+    },
+    'Psion Spacefarer': {
+      Pilot: { Surv: ['Int', 7], Qual: ['Machine Symbiosis', 7], Adv: ['Dex', 7] },
+      Navigator: { Surv: ['Edu', 7], Qual: ['Machine Symbiosis', 7], Adv: ['Int', 7] },
+      Integral: { Surv: ['End', 6], Qual: ['Machine Symbiosis', 7], Adv: ['Int', 10] },
+    },
+    'Mystical Order': {
+      Adviser: { Surv: ['Psi', 5], Qual: ['Psi', 7], Adv: ['Soc', 6] },
+      Bodyguard: { Surv: ['Str', 6], Qual: ['Psi', 7], Adv: ['Dex', 7] },
+      Pilgrim: { Surv: ['Psi', 6], Qual: ['Psi', 7], Adv: ['Edu', 7] },
+    },
+  },
+  qualificationRules: {
+    'Dedicated Psion Agency': { previousCareerDm: -2, agePenalty: { min: 30, dm: -4 }, conditionalDms: [{ stat: 'Int', min: 8, dm: 1 }] },
+    'Psion Agents': { previousCareerDm: -2, conditionalDms: [{ stat: 'Psi', min: 7, dm: 1 }] },
+    'Psion Army': { previousCareerDm: -2, agePenalty: { min: 30, dm: -4 }, conditionalDms: [{ stat: 'End', min: 8, dm: 1 }] },
+    'Psion Navy': { previousCareerDm: -2, agePenalty: { min: 34, dm: -4 }, prerequisite: 'trainedTalent', conditionalDms: [{ stat: 'Psi', min: 8, dm: 1 }] },
+    'Psion Rogue': { previousCareerDm: -2, conditionalDms: [{ stat: 'Psi', min: 8, dm: 1 }] },
+    'Psion Scholar': { previousCareerDm: -2, conditionalDms: [{ stat: 'Psi', min: 7, dm: 1 }] },
+    'Psion Scouts': { previousCareerDm: -2, conditionalDms: [{ stat: 'Psi', min: 8, dm: 1 }] },
+    'Underground Psion Network': { previousCareerDm: -2, conditionalDms: [{ stat: 'Str', min: 8, dm: 1 }] },
+    'Temporal Agency': { previousCareerDm: -2, qualification: 'talent', requiredTalent: 'Temporal Manipulation', conditionalDms: [{ stat: 'Edu', min: 10, dm: 1 }] },
+    'Inter-Dimensional Agency': { previousCareerDm: -2, qualification: 'talent', requiredTalent: 'Dimensional Manipulation', conditionalDms: [{ stat: 'Int', min: 10, dm: 1 }] },
+    'Psion Spacefarer': { previousCareerDm: -2, qualification: 'talent', requiredTalent: 'Machine Symbiosis', conditionalDms: [{ stat: 'Edu', min: 10, dm: 1 }] },
+    'Mystical Order': { previousCareerDm: -2, conditionalDms: [{ stat: 'Dex', min: 8, dm: 1 }] },
+  },
+  advancedEducationMin: {
+    'Psion Rogue': 10,
+    'Psion Scholar': 10,
+  },
+  basicTraining: {
+    'Dedicated Psion Agency': { type: 'oneBasicTalent' },
+  },
+  skills: {
+    'Dedicated Psion Agency|Research': skillTable({
+      ...commonAgencyEvents,
+      specialist: [e('Social Science (any)'), e('Life Science (any)'), e('Computers'), e('Science (Psionics)'), e('New Basic Talent'), e('New Advanced Talent')],
+    }),
+    'Dedicated Psion Agency|Pursuit': skillTable({
+      ...commonAgencyEvents,
+      specialist: [e('Gun Combat (any)'), e('Persuade'), e('Athletics (any)'), e('Stealth'), e('New Basic Talent'), e('Psi Talent (any already trained in)')],
+    }),
+    'Dedicated Psion Agency|Liaison': skillTable({
+      ...commonAgencyEvents,
+      specialist: [e('Diplomat'), e('Leadership'), e('Advocate'), e('Broker'), e('New Basic Talent'), e('Psi Talent (any already trained in)')],
+    }),
+    'Psion Agents|Law Enforcement': skillTable({
+      personal: [e('Gun Combat (any)'), s('Dex'), s('End'), e('Melee (any)'), s('Int'), e('Athletics')],
+      service: [e('Streetwise'), e('Drive (any)'), e('Investigate'), e('Computers'), e('Recon'), e('Gun Combat (any)')],
+      specialist: [e('Investigate'), e('Recon'), e('Streetwise'), e('Stealth'), e('Melee (any)'), e('Advocate')],
+      advanced: [e('Advocate'), e('Comms'), e('Computers'), e('Medic'), e('Stealth'), e('Basic Psionic Talent', 1)],
+    }),
+    'Psion Agents|Operations': skillTable({
+      personal: [e('Gun Combat (any)'), s('Dex'), s('End'), e('Melee (any)'), s('Int'), e('Athletics')],
+      service: [e('Streetwise'), e('Drive (any)'), e('Investigate'), e('Computers'), e('Recon'), e('Gun Combat (any)')],
+      specialist: [e('Investigate'), e('Recon'), e('Comms'), e('Stealth'), e('Persuade'), e('Deception')],
+      advanced: [e('Advocate'), e('Comms'), e('Computers'), e('Medic'), e('Stealth'), e('Basic Psionic Talent', 1)],
+    }),
+    'Psion Agents|Corporate': skillTable({
+      personal: [e('Gun Combat (any)'), s('Dex'), s('End'), e('Melee (any)'), s('Int'), e('Athletics')],
+      service: [e('Streetwise'), e('Drive (any)'), e('Investigate'), e('Computers'), e('Recon'), e('Gun Combat (any)')],
+      specialist: [e('Investigate'), e('Computers'), e('Stealth'), e('Gun Combat (any)'), e('Deception'), e('Streetwise')],
+      advanced: [e('Advocate'), e('Comms'), e('Computers'), e('Medic'), e('Stealth'), e('Basic Psionic Talent', 1)],
+    }),
+    'Psion Army|Intelligence': skillTable({
+      personal: [s('Str'), s('Dex'), s('End'), s('Psi'), e('Gambler'), e('Medic')],
+      service: [e('Drive (any)'), e('Athletics'), e('Gun Combat (any)'), e('Gun Combat (any)'), e('Melee (any)'), e('Psi Talent (any already trained in)')],
+      specialist: [e('Comms'), e('Recon'), e('Computers'), e('Remote Operations'), e('Sensors'), e('Investigate')],
+      advanced: [e('Comms'), e('Sensors'), e('Computers'), e('Tactics'), e('Leadership'), e('Admin')],
+    }),
+    'Psion Army|Infantry': skillTable({
+      personal: [s('Str'), s('Dex'), s('End'), s('Psi'), e('Gambler'), e('Medic')],
+      service: [e('Drive (any)'), e('Athletics'), e('Gun Combat (any)'), e('Gun Combat (any)'), e('Melee (any)'), e('Psi Talent (any already trained in)')],
+      specialist: [e('Gun Combat (any)'), e('Melee (any)'), e('Heavy Weapons (any)'), e('Stealth'), e('Athletics'), e('Psi Talent (any already trained in)')],
+      advanced: [e('Comms'), e('Sensors'), e('Computers'), e('Tactics'), e('Leadership'), e('Admin')],
+    }),
+    'Psion Army|Special Forces': skillTable({
+      personal: [s('Str'), s('Dex'), s('End'), s('Psi'), e('Gambler'), e('Medic')],
+      service: [e('Drive (any)'), e('Athletics'), e('Gun Combat (any)'), e('Gun Combat (any)'), e('Melee (any)'), e('Psi Talent (any already trained in)')],
+      specialist: [e('Stealth'), e('Deception'), e('Gun Combat (any)'), e('Melee (any)'), e('Athletics'), e('Psi Talent (any already trained in)')],
+      advanced: [e('Comms'), e('Sensors'), e('Computers'), e('Tactics'), e('Leadership'), e('Admin')],
+    }),
+    'Psion Drifter|Barbarian': skillTable({
+      personal: [s('Str'), s('End'), s('Dex'), s('End'), s('Int'), s('Psi')],
+      service: [e('Athletics'), e('Melee (unarmed)'), e('Recon'), e('Streetwise'), e('Stealth'), e('Survival')],
+      specialist: [e('Animals (any)'), e('Carouse'), e('Melee (blade)'), e('Basic Psionic Talent', 1), e('Seafarer (any)'), e('Survival')],
+    }),
+    'Psion Drifter|Wanderer': skillTable({
+      personal: [s('Str'), s('End'), s('Dex'), s('End'), s('Int'), s('Psi')],
+      service: [e('Athletics'), e('Melee (unarmed)'), e('Recon'), e('Streetwise'), e('Stealth'), e('Survival')],
+      specialist: [e('Athletics'), e('Deception'), e('Basic Psionic Talent', 1), e('Stealth'), e('Streetwise'), e('Survival')],
+    }),
+    'Psion Drifter|Scavenger': skillTable({
+      personal: [s('Str'), s('End'), s('Dex'), s('End'), s('Int'), s('Psi')],
+      service: [e('Athletics'), e('Melee (unarmed)'), e('Recon'), e('Streetwise'), e('Stealth'), e('Survival')],
+      specialist: [e('Pilot (any)'), e('Mechanic'), e('Basic Psionic Talent', 1), e('Vacc Suit'), e('Zero-G'), e('Gun Combat (any)')],
+    }),
+    'Psion Navy|Line/Crew': skillTable({
+      personal: [s('Str'), s('Dex'), s('End'), s('Int'), s('Edu'), s('Psi')],
+      service: [e('Pilot (any)'), e('Vacc Suit'), e('Zero-G'), e('Gunner (any)'), e('Mechanic'), e('Admin')],
+      specialist: [e('Comms'), e('Mechanic'), e('Gun Combat (any)'), e('Sensors'), e('Melee (any)'), e('Vacc Suit')],
+      advanced: [e('Remote Operations'), e('Astrogation'), e('Engineer (any)'), e('Computers'), e('Navigation'), e('Basic Psionic Talent')],
+    }),
+    'Psion Navy|Engineering/Gunnery': skillTable({
+      personal: [s('Str'), s('Dex'), s('End'), s('Int'), s('Edu'), s('Psi')],
+      service: [e('Pilot (any)'), e('Vacc Suit'), e('Zero-G'), e('Gunner (any)'), e('Mechanic'), e('Admin')],
+      specialist: [e('Comms'), e('Mechanic'), e('Sensors'), e('Engineer (any)'), e('Gunner (any)'), e('Computers')],
+      advanced: [e('Remote Operations'), e('Astrogation'), e('Engineer (any)'), e('Computers'), e('Navigation'), e('Basic Psionic Talent')],
+    }),
+    'Psion Navy|Psion Auxiliary': skillTable({
+      personal: [s('Str'), s('Dex'), s('End'), s('Int'), s('Edu'), s('Psi')],
+      service: [e('Pilot (any)'), e('Vacc Suit'), e('Zero-G'), e('Gunner (any)'), e('Mechanic'), e('Admin')],
+      specialist: [e('Comms'), e('Science (any)'), e('Tactics'), e('Jack of all Trades'), e('Astrogation'), e('Vacc Suit')],
+      advanced: [e('Remote Operations'), e('Astrogation'), e('Engineer (any)'), e('Computers'), e('Navigation'), e('Basic Psionic Talent')],
+    }),
+    'Psion Rogue|Thief': skillTable({
+      personal: [e('Carouse'), s('Dex'), s('End'), e('Gambler'), e('Melee (any)'), e('Gun Combat (any)')],
+      service: [e('Deception'), e('Recon'), e('Athletics'), e('Gun Combat (any)'), e('Stealth'), e('Streetwise')],
+      specialist: [e('Stealth'), e('Computers'), e('Remote Operations'), e('Streetwise'), e('Deception'), e('Basic Psionic Talent')],
+      advanced: [e('Computers'), e('Comms'), e('Medic'), e('Investigate'), e('Persuade'), e('Advocate')],
+    }),
+    'Psion Rogue|Mind Stealer': skillTable({
+      personal: [e('Carouse'), s('Dex'), s('End'), e('Gambler'), e('Melee (any)'), e('Gun Combat (any)')],
+      service: [e('Deception'), e('Recon'), e('Athletics'), e('Gun Combat (any)'), e('Stealth'), e('Streetwise')],
+      specialist: [e('Gun Combat (any)'), e('Melee (any)'), e('Streetwise'), e('Persuade'), e('Athletics'), e('Basic Psionic Talent')],
+      advanced: [e('Computers'), e('Comms'), e('Medic'), e('Investigate'), e('Persuade'), e('Advocate')],
+    }),
+    'Psion Rogue|Corsair': skillTable({
+      personal: [e('Carouse'), s('Dex'), s('End'), e('Gambler'), e('Melee (any)'), e('Gun Combat (any)')],
+      service: [e('Deception'), e('Recon'), e('Athletics'), e('Gun Combat (any)'), e('Stealth'), e('Streetwise')],
+      specialist: [e('Pilot (any)'), e('Astrogation'), e('Melee (blade)'), e('Engineer (any)'), e('Vacc Suit'), e('Basic Psionic Talent')],
+      advanced: [e('Computers'), e('Comms'), e('Medic'), e('Investigate'), e('Persuade'), e('Advocate')],
+    }),
+    'Psion Scholar|Student': skillTable({
+      personal: [s('Int'), s('Edu'), s('Soc'), s('Dex'), e('Computers'), s('Psi')],
+      service: [e('Comms'), e('Computers'), e('Diplomat'), e('Medic'), e('Investigate'), e('Science (Psionics)')],
+      specialist: [e('Carouse'), e('Gambler'), e('Streetwise'), e('Computers'), e('Science (Psionics)'), e('Trade (any)')],
+      advanced: [e('Art (any)'), e('Advocate'), e('Computers'), e('Language (any)'), e('Science (any)'), e('Science (Psionics)')],
+    }),
+    'Psion Scholar|Scientist': skillTable({
+      personal: [s('Int'), s('Edu'), s('Soc'), s('Dex'), e('Computers'), s('Psi')],
+      service: [e('Comms'), e('Computers'), e('Diplomat'), e('Medic'), e('Investigate'), e('Science (Psionics)')],
+      specialist: [e('Admin'), e('Computers'), e('Language (any)'), e('Engineer (any)'), e('Science (any)'), e('Science (Psionics)')],
+      advanced: [e('Art (any)'), e('Advocate'), e('Computers'), e('Language (any)'), e('Science (any)'), e('Science (Psionics)')],
+    }),
+    'Psion Scholar|Physician': skillTable({
+      personal: [s('Int'), s('Edu'), s('Soc'), s('Dex'), e('Computers'), s('Psi')],
+      service: [e('Comms'), e('Computers'), e('Diplomat'), e('Medic'), e('Investigate'), e('Science (Psionics)')],
+      specialist: [e('Admin'), e('Comms'), e('Investigate'), e('Medic'), e('Persuade'), e('Science (any)')],
+      advanced: [e('Art (any)'), e('Advocate'), e('Computers'), e('Language (any)'), e('Science (any)'), e('Science (Psionics)')],
+    }),
+    'Psion Scouts|X-Boat': skillTable({
+      personal: [s('Str'), s('Dex'), s('End'), s('Int'), s('Psi'), e('Jack of all Trades')],
+      service: [e('Pilot (any)'), e('Vacc Suit'), e('Mechanic'), e('Astrogation'), e('Comms'), e('Gun Combat (any)')],
+      specialist: [e('Comms'), e('Sensors'), e('Pilot (spacecraft)'), e('Vacc Suit'), e('Zero-G'), e('Astrogation')],
+      advanced: [e('Medic'), e('Navigation'), e('Engineer (any)'), e('Computers'), e('Science (any)'), e('Basic Psionic Talent')],
+    }),
+    'Psion Scouts|Survey': skillTable({
+      personal: [s('Str'), s('Dex'), s('End'), s('Int'), s('Psi'), e('Jack of all Trades')],
+      service: [e('Pilot (any)'), e('Vacc Suit'), e('Mechanic'), e('Astrogation'), e('Comms'), e('Gun Combat (any)')],
+      specialist: [e('Sensors'), e('Persuade'), e('Pilot (small craft)'), e('Navigation'), e('Diplomat'), e('Basic Psionic Talent')],
+      advanced: [e('Medic'), e('Navigation'), e('Engineer (any)'), e('Computers'), e('Science (any)'), e('Basic Psionic Talent')],
+    }),
+    'Psion Scouts|Exploration': skillTable({
+      personal: [s('Str'), s('Dex'), s('End'), s('Int'), s('Psi'), e('Jack of all Trades')],
+      service: [e('Pilot (any)'), e('Vacc Suit'), e('Mechanic'), e('Astrogation'), e('Comms'), e('Gun Combat (any)')],
+      specialist: [e('Sensors'), e('Pilot (spacecraft)'), e('Pilot (small craft)'), e('Navigation'), e('Basic Psionic Talent'), e('Recon')],
+      advanced: [e('Medic'), e('Navigation'), e('Engineer (any)'), e('Computers'), e('Science (any)'), e('Basic Psionic Talent')],
+    }),
+    'Underground Psion Network|Resistance': skillTable({
+      personal: [s('Str'), s('Dex'), s('End'), s('Int'), s('Psi'), s('Soc')],
+      service: [e('Deception'), e('Persuade'), e('Investigate'), e('Survival'), e('Basic Psionic Talent'), e('Gun Combat (any)')],
+      specialist: [e('Survival'), e('Deception'), e('Melee (any)'), e('Persuade'), e('Stealth'), e('Leadership')],
+      advanced: [e('Medic'), e('Drive (any)'), e('Advocate'), e('Computers'), e('Gun Combat (any)'), e('Basic Psionic Talent')],
+    }),
+    'Underground Psion Network|Fifth Columnist': skillTable({
+      personal: [s('Str'), s('Dex'), s('End'), s('Int'), s('Psi'), s('Soc')],
+      service: [e('Deception'), e('Persuade'), e('Investigate'), e('Survival'), e('Basic Psionic Talent'), e('Gun Combat (any)')],
+      specialist: [e('Deception'), e('Admin'), e('Comms'), e('Computers'), e('Diplomat'), e('Jack of all Trades')],
+      advanced: [e('Medic'), e('Drive (any)'), e('Advocate'), e('Computers'), e('Gun Combat (any)'), e('Basic Psionic Talent')],
+    }),
+    'Underground Psion Network|Saboteur': skillTable({
+      personal: [s('Str'), s('Dex'), s('End'), s('Int'), s('Psi'), s('Soc')],
+      service: [e('Deception'), e('Persuade'), e('Investigate'), e('Survival'), e('Basic Psionic Talent'), e('Gun Combat (any)')],
+      specialist: [e('Gun Combat (any)'), e('Melee (any)'), e('Tactics'), e('Explosives'), e('Recon'), e('Comms')],
+      advanced: [e('Medic'), e('Drive (any)'), e('Advocate'), e('Computers'), e('Gun Combat (any)'), e('Basic Psionic Talent')],
+    }),
+    'Temporal Agency|Warden': skillTable({
+      personal: [s('Str'), s('Dex'), s('End'), s('Int'), s('Psi'), s('Soc')],
+      service: [e('Athletics (any)'), e('Persuade'), e('Investigate'), e('Survival'), e('Temporal Manipulation'), e('Gun Combat (any)')],
+      specialist: [e('Survival'), e('Temporal Paradox'), e('Diplomat'), e('Persuade'), e('Stealth'), e('Temporal Manipulation')],
+      advanced: [e('Medic'), e('Temporal Paradox'), e('Advocate'), e('Computers'), e('Science (Temporal)'), e('Temporal Manipulation')],
+    }),
+    'Temporal Agency|Monitor': skillTable({
+      personal: [s('Str'), s('Dex'), s('End'), s('Int'), s('Psi'), s('Soc')],
+      service: [e('Athletics (any)'), e('Persuade'), e('Investigate'), e('Survival'), e('Temporal Manipulation'), e('Gun Combat (any)')],
+      specialist: [e('Comms'), e('Science (Temporal)'), e('Remote Operations'), e('Computers'), e('Sensors'), e('Temporal Manipulation')],
+      advanced: [e('Medic'), e('Temporal Paradox'), e('Advocate'), e('Computers'), e('Science (Temporal)'), e('Temporal Manipulation')],
+    }),
+    'Temporal Agency|Nomad': skillTable({
+      personal: [s('Str'), s('Dex'), s('End'), s('Int'), s('Psi'), s('Soc')],
+      service: [e('Athletics (any)'), e('Persuade'), e('Investigate'), e('Survival'), e('Temporal Manipulation'), e('Gun Combat (any)')],
+      specialist: [e('Science (Temporal)'), e('Diplomat'), e('Carouse'), e('Streetwise'), e('Stealth'), e('Jack of all Trades')],
+      advanced: [e('Medic'), e('Temporal Paradox'), e('Advocate'), e('Computers'), e('Science (Temporal)'), e('Temporal Manipulation')],
+    }),
+    'Inter-Dimensional Agency|Troubleshooter': skillTable({
+      personal: [e('Melee (any)'), s('Str'), s('Dex'), s('End'), s('Int'), s('Psi')],
+      service: [e('Athletics (any)'), e('Persuade'), e('Investigate'), e('Survival'), e('Dimensional Manipulation'), e('Gun Combat (any)')],
+      specialist: [e('Survival'), e('Investigate'), e('Diplomat'), e('Persuade'), e('Stealth'), e('Gun Combat (any)')],
+      advanced: [e('Medic'), e('Life Science (any)'), e('Advocate'), e('Computers'), e('Science (Dimensional)'), e('Dimensional Manipulation')],
+    }),
+    'Inter-Dimensional Agency|Dimensional Agent': skillTable({
+      personal: [e('Melee (any)'), s('Str'), s('Dex'), s('End'), s('Int'), s('Psi')],
+      service: [e('Athletics (any)'), e('Persuade'), e('Investigate'), e('Survival'), e('Dimensional Manipulation'), e('Gun Combat (any)')],
+      specialist: [e('Comms'), e('Computers'), e('Sensors'), e('Science (Dimensional)'), e('Advocate'), e('Jack of all Trades')],
+      advanced: [e('Medic'), e('Life Science (any)'), e('Advocate'), e('Computers'), e('Science (Dimensional)'), e('Dimensional Manipulation')],
+    }),
+    'Inter-Dimensional Agency|Wayfarer': skillTable({
+      personal: [e('Melee (any)'), s('Str'), s('Dex'), s('End'), s('Int'), s('Psi')],
+      service: [e('Athletics (any)'), e('Persuade'), e('Investigate'), e('Survival'), e('Dimensional Manipulation'), e('Gun Combat (any)')],
+      specialist: [e('Science (Temporal)'), e('Diplomat'), e('Carouse'), e('Streetwise'), e('Stealth'), e('Jack of all Trades')],
+      advanced: [e('Medic'), e('Life Science (any)'), e('Advocate'), e('Computers'), e('Science (Dimensional)'), e('Dimensional Manipulation')],
+    }),
+    'Psion Spacefarer|Pilot': skillTable({
+      personal: [s('Int'), s('End'), s('Soc'), s('Dex'), s('Edu'), s('Psi')],
+      service: [e('Discipline'), e('Pilot (any)'), e('Comms'), e('Sensors'), e('Gun Combat (any)'), e('Navigation')],
+      specialist: [e('Pilot (any)'), e('Tactics (naval)'), e('Comms'), e('Mechanic'), e('Recon'), e('Pilot (any)')],
+      advanced: [e('Tactics (naval)'), e('Computers'), e('Space Science'), e('Engineer (electronics)'), e('Astrogation'), e('Machine Symbiosis')],
+    }),
+    'Psion Spacefarer|Navigator': skillTable({
+      personal: [s('Int'), s('End'), s('Soc'), s('Dex'), s('Edu'), s('Psi')],
+      service: [e('Discipline'), e('Pilot (any)'), e('Comms'), e('Sensors'), e('Gun Combat (any)'), e('Navigation')],
+      specialist: [e('Astrogation'), e('Computers'), e('Comms'), e('Space Science'), e('Navigation'), e('Astrogation')],
+      advanced: [e('Tactics (naval)'), e('Computers'), e('Space Science'), e('Engineer (electronics)'), e('Astrogation'), e('Machine Symbiosis')],
+    }),
+    'Psion Spacefarer|Integral': skillTable({
+      personal: [s('Int'), s('End'), s('Soc'), s('Dex'), s('Edu'), s('Psi')],
+      service: [e('Discipline'), e('Pilot (any)'), e('Comms'), e('Sensors'), e('Gun Combat (any)'), e('Navigation')],
+      specialist: [e('Pilot (any)'), e('Astrogation'), e('Comms'), e('Sensors'), e('Computers'), e('Machine Symbiosis')],
+      advanced: [e('Tactics (naval)'), e('Computers'), e('Space Science'), e('Engineer (electronics)'), e('Astrogation'), e('Machine Symbiosis')],
+    }),
+    'Mystical Order|Adviser': skillTable({
+      personal: [s('Str'), s('Dex'), s('End'), s('Int'), s('Edu'), s('Psi')],
+      service: [e('Lore (order)'), e('Melee (any)'), e('Advocate'), e('Basic Talent'), e('Investigate'), e('Stealth')],
+      specialist: [e('Diplomat'), e('Admin'), e('Broker'), e('Advocate'), e('Steward'), e('Life Science (any)')],
+      advanced: [e('Gun Combat (any)'), e('Tactics'), e('Diplomat'), e('Broker'), e('Pilot'), e('Advanced Talent')],
+    }),
+    'Mystical Order|Bodyguard': skillTable({
+      personal: [s('Str'), s('Dex'), s('End'), s('Int'), s('Edu'), s('Psi')],
+      service: [e('Lore (order)'), e('Melee (any)'), e('Advocate'), e('Basic Talent'), e('Investigate'), e('Stealth')],
+      specialist: [e('Streetwise'), e('Deception'), e('Melee (any)'), e('Stealth'), e('Tactics'), e('Comms')],
+      advanced: [e('Gun Combat (any)'), e('Tactics'), e('Diplomat'), e('Broker'), e('Pilot'), e('Advanced Talent')],
+    }),
+    'Mystical Order|Pilgrim': skillTable({
+      personal: [s('Str'), s('Dex'), s('End'), s('Int'), s('Edu'), s('Psi')],
+      service: [e('Lore (order)'), e('Melee (any)'), e('Advocate'), e('Basic Talent'), e('Investigate'), e('Stealth')],
+      specialist: [e('Streetwise'), e('Melee (any)'), e('Lore (order)'), e('Diplomat'), e('Advocate'), e('Jack of all Trades')],
+      advanced: [e('Gun Combat (any)'), e('Tactics'), e('Diplomat'), e('Broker'), e('Pilot'), e('Advanced Talent')],
+    }),
+  },
+  ranks: {
+    'Dedicated Psion Agency|Research': [null, e('Science (Psionics)', 1), null, e('Science (any)', 1), null, s('Soc'), null],
+    'Dedicated Psion Agency|Pursuit': [null, e('Admin', 1), null, e('Investigate', 1), null, s('Soc'), null],
+    'Dedicated Psion Agency|Liaison': [null, e('Admin', 1), null, e('Investigate', 1), null, s('Soc'), null],
+    'Psion Agents|Law Enforcement': [null, e('Streetwise', 1), null, null, e('Investigate', 1), e('Admin', 1), s('Soc')],
+    'Psion Agents|Operations': [null, e('Deception', 1), e('Investigate', 1), null, e('Gun Combat (any)', 1), null, s('Psi')],
+    'Psion Agents|Corporate': [null, e('Deception', 1), e('Investigate', 1), null, e('Gun Combat (any)', 1), null, s('Psi')],
+    ...Object.fromEntries(['Intelligence', 'Infantry', 'Special Forces'].map((spec) => [`Psion Army|${spec}`, [e('Gun Combat (any)', 1), e('Leadership', 1), null, e('Tactics', 1), null, null, s('Soc')]])),
+    'Psion Drifter|Barbarian': [e('Survival', 1), null, e('Melee (blade)', 1), null, e('Leadership', 1), null, null],
+    'Psion Drifter|Wanderer': [e('Streetwise', 1), null, e('Deception', 1), null, null, null, null],
+    'Psion Drifter|Scavenger': [e('Vacc Suit', 1), null, e('Trade (belter)', 1), null, null, null, null],
+    ...Object.fromEntries(['Line/Crew', 'Engineering/Gunnery', 'Psion Auxiliary'].map((spec) => [`Psion Navy|${spec}`, [null, null, e('Melee (blade)', 1), e('Leadership', 1), e('Tactics', 1), s('Soc'), s('Soc')]])),
+    'Psion Rogue|Thief': [e('Stealth', 1), null, e('Streetwise', 1), null, e('Recon', 1), null, null],
+    'Psion Rogue|Mind Stealer': [e('Persuade', 1), null, e('Gun Combat (any)', 1), null, e('Streetwise', 1), null, null],
+    'Psion Rogue|Corsair': [e('Pilot (any)', 1), null, e('Gun Combat (any)', 1), null, e('Engineer (any)', 1), null, null],
+    'Psion Scholar|Student': [null, e('Any Skill', 0), null, null, null, null, e('Any Skill', 0)],
+    'Psion Scholar|Scientist': [e('Science (any)', 1), null, e('Investigate', 1), null, e('Computers', 1), null, null],
+    'Psion Scholar|Physician': [e('Medic', 1), null, e('Life Science (biology)', 1), null, e('Physical Science (chemistry)', 1), null, null],
+    ...Object.fromEntries(['X-Boat', 'Survey', 'Exploration'].map((spec) => [`Psion Scouts|${spec}`, [e('Jack of all Trades', 1), null, null, e('Pilot (any)', 1), null, null, null]])),
+    ...Object.fromEntries(['Resistance', 'Fifth Columnist', 'Saboteur'].map((spec) => [`Underground Psion Network|${spec}`, [null, null, null, e('Deception', 1), null, e('Leadership', 1), e('Advocate', 1)]])),
+    ...Object.fromEntries(['Warden', 'Monitor', 'Nomad'].map((spec) => [`Temporal Agency|${spec}`, [null, e('Computers', 1), null, e('Temporal Paradox', 1), e('Leadership', 1), null, e('Science (Temporal)', 1)]])),
+    ...Object.fromEntries(['Troubleshooter', 'Dimensional Agent', 'Wayfarer'].map((spec) => [`Inter-Dimensional Agency|${spec}`, [e('Computers', 1), null, e('Gun Combat (any)', 1), e('Admin', 1), null, s('Edu'), s('Soc')]])),
+    'Psion Spacefarer|Pilot': [e('Computers', 1), null, null, e('Sensors', 1), s('Soc'), null, e('Leadership', 1)],
+    'Psion Spacefarer|Navigator': [e('Computers', 1), null, null, e('Sensors', 1), s('Soc'), null, e('Leadership', 1)],
+    'Psion Spacefarer|Integral': [e('Pilot (spacecraft)', 1), e('Astrogation', 1), e('Gunner (any)', 1), e('Tactics', 1), s('Psi'), e('Machine Symbiosis', 1), e('Advanced Talent', 0)],
+    ...Object.fromEntries(['Adviser', 'Bodyguard', 'Pilgrim'].map((spec) => [`Mystical Order|${spec}`, [null, e('Weapon', 1), null, null, s('Psi'), e('Leadership', 1), e('Advanced Talent', 0)]])),
+  },
+  rankTitles: {
+    'Dedicated Psion Agency': ['Intern', 'Operative', 'Agent', 'Field Agent', 'Executive Agent', 'Assistant Director', 'Director'],
+    'Psion Agents': ['Officer', 'Corporal', 'Sergeant', 'Lieutenant', 'Detective', 'Chief', 'Commissioner'],
+    'Psion Army': ['Private', 'Lieutenant', 'Captain', 'Major', 'Lt. Colonel', 'Colonel', 'General'],
+    'Psion Drifter': ['Drifter', 'Drifter', 'Experienced Drifter', 'Wanderer', 'Leader', 'Veteran', 'Legend'],
+    'Psion Navy': ['Crewman', 'Ensign', 'Sub Lieutenant', 'Lieutenant', 'Commander', 'Captain', 'Admiral'],
+    'Psion Rogue': ['Rogue', 'Rogue', 'Experienced Rogue', 'Operator', 'Veteran Rogue', 'Boss', 'Legend'],
+    'Psion Scholar': ['Student', 'Researcher', 'Researcher', 'Academic', 'Senior Academic', 'Senior Academic', 'Master Scholar'],
+    'Psion Scouts': ['Scout', 'Scout', 'Scout', 'Senior Scout', 'Senior Scout', 'Senior Scout', 'Senior Scout'],
+    'Underground Psion Network': ['Operative', 'Operative', 'Operative', 'Area Commander', 'Area Commander', 'Regional Commander', 'Resistance Leader'],
+    'Temporal Agency': ['Agent', 'Time Operative', 'Agent', 'Time Agent', 'Time Controller', 'Time Controller', 'Time Master'],
+    'Inter-Dimensional Agency': ['Operative', 'Operative', 'Agent', 'Controller', 'Controller', 'Master', 'Director'],
+    'Psion Spacefarer': ['Rating', 'Rating', 'Ensign', 'Helmsman', 'Lieutenant', 'Captain', 'Commander'],
+    'Mystical Order': ['Initiate', 'Apprentice', 'Acolyte', 'Adept', 'Knight', 'Master', 'Grand Master'],
+  },
+  benefits: {
+    'Dedicated Psion Agency': [e('Scientific Equipment', null), e('Psionic Equipment or Implant', null), e('Weapon', null), s('Soc'), s('Int'), s('Psi'), e('TAS Membership', null)],
+    'Psion Agents': [e('Scientific Equipment', null), s('Int'), e('Ship Shares', 1), e('Weapon', null), e('Combat or Psionic Implant', null), s('Soc'), e('TAS Membership', null)],
+    'Psion Army': [e('Combat Implant', null), s('Int'), s('Edu'), e('Weapon', null), e('Armor', null), e('Combat Implant or End', null), s('Soc')],
+    'Psion Drifter': [e('Contact', null), e('Weapon', null), e('Ally', null), e('Weapon', null), e('Advanced Talent Test', null), e('Ship Shares', 1), e('Ship Shares', 2)],
+    'Psion Navy': [e('Air/Raft or Ship Share', null), s('Int'), e('Edu or Ship Shares', null), e('Weapon', null), e('TAS Membership', null), e('Shuttle or Ship Shares', null), s('Psi')],
+    'Psion Rogue': [e('Psionic Equipment', null), e('Weapon', null), s('Int'), e('Ship Shares', 2), e('Armor', null), s('Dex'), e('Corsair', null)],
+    'Psion Scholar': [s('Int'), s('Edu'), s('Psi'), s('Soc'), e('Scientific Equipment', null), e('Ship Shares', 2), null],
+    'Psion Scouts': [e('Ship Shares', 1), s('Int'), s('Edu'), e('Weapon', null), e('Training in 1 Talent', null), e('Scout Ship', null), e('Scout Ship', null)],
+    'Underground Psion Network': [e('Contact', null), e('Ally', null), e('Weapon', null), s('Psi'), s('Str'), s('End'), e('Ship Shares', 1)],
+    'Temporal Agency': [e('Contact', null), e('Ally', null), s('Psi'), e('Training in 1 Talent', null), e('Weapon', null), s('Soc'), e('Time Machine', null)],
+    'Inter-Dimensional Agency': [e('Contact', null), e('Ally', null), s('Psi'), e('Training in 1 Talent', null), e('Weapon', null), s('Soc'), e('Dimensional Ship', null)],
+    'Psion Spacefarer': [s('Dex'), s('Edu'), s('Psi'), e('Training in 1 Talent', null), e('Ship Shares', 1), e('Ship Shares', 2), e('Ship of 1d3 x100 tons', null)],
+    'Mystical Order': [e('Contact', null), e('Ally', null), s('Psi'), e('Training in 1 Talent', null), e('Psionic Weapon', null), s('Soc'), e('Ship Shares', 1)],
+  },
+  credits: {
+    'Dedicated Psion Agency': [1000, 2000, 5000, 8000, 12000, 25000, 50000],
+    'Psion Agents': [1000, 2000, 5000, 7500, 10000, 25000, 50000],
+    'Psion Army': [2000, 5000, 10000, 10000, 10000, 20000, 30000],
+    'Psion Drifter': [0, 0, 1000, 2000, 3000, 4000, 8000],
+    'Psion Navy': [1000, 5000, 5000, 10000, 20000, 50000, 50000],
+    'Psion Rogue': [1000, 5000, 10000, 10000, 50000, 100000, 100000],
+    'Psion Scholar': [5000, 10000, 20000, 30000, 40000, 60000, 100000],
+    'Psion Scouts': [20000, 20000, 30000, 30000, 50000, 50000, 50000],
+    'Underground Psion Network': [3000, 5000, 8000, 15000, 30000, 50000, 50000],
+    'Temporal Agency': [10000, 12000, 16000, 20000, 30000, 50000, 50000],
+    'Inter-Dimensional Agency': [10000, 12000, 16000, 20000, 30000, 50000, 50000],
+    'Psion Spacefarer': [15000, 20000, 20000, 30000, 30000, 50000, 50000],
+    'Mystical Order': [1000, 3000, 6000, 10000, 15000, 20000, 30000],
+  },
+};

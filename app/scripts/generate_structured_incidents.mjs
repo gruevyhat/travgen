@@ -8,6 +8,8 @@ const inputPath = path.join(root, 'app', 'src', 'data', 'coreCareerTables.local.
 const outputPath = path.join(root, 'app', 'src', 'data', 'structuredCareerIncidents.json');
 
 const CORE_SKILLS = [
+  'Str', 'Dex', 'End', 'Int', 'Edu', 'Soc', 'Psi',
+  'Strength', 'Dexterity', 'Endurance', 'Intelligence', 'Education', 'Social Standing',
   'Admin', 'Advocate', 'Animals', 'Art', 'Astrogation', 'Athletics',
   'Battle Dress', 'Broker', 'Carouse', 'Comms', 'Computers',
   'Deception', 'Diplomat', 'Drive', 'Engineer', 'Explosives', 'Flyer',
@@ -17,6 +19,11 @@ const CORE_SKILLS = [
   'Pilot', 'Profession', 'Recon', 'Remote Operations', 'Seafarer', 'Sensors',
   'Social Science', 'Space Science', 'Stealth', 'Steward', 'Streetwise',
   'Survival', 'Tactics', 'Trade', 'Vacc Suit', 'Zero-G',
+  'Discipline', 'Lore', 'Science', 'Temporal Paradox',
+  'Temporal Manipulation', 'Dimensional Manipulation', 'Machine Symbiosis',
+  'Telepathy', 'Clairvoyance', 'Telekinesis', 'Awareness', 'Teleportation',
+  'Aura Perception', 'Energy Kinesis', 'Personal Enhancement', 'Projection',
+  'Psionic Attack', 'Psionic Defence', 'Ship Integration', 'Tapping',
 ];
 
 const SKILL_PATTERN = CORE_SKILLS
@@ -251,6 +258,19 @@ function extractMechanicalEffects(text, options = {}) {
   if (/\bGain an? Addiction\b|\bdevelop .*addiction\b|drinking problem or addiction|reliance on .*drug|using .*drugs/i.test(t)) addEffect(effects, 'Gain an Addiction.');
   if (/\bGain (?:a )?Secret\b|\bchoose to gain a secret\b|\bdiscover .*secret\b|\bgain .*dark secret\b/i.test(t)) addEffect(effects, 'Gain a Secret.');
   if (/lose any Addictions|kick the habit/i.test(t)) addEffect(effects, 'Lose any Addictions.');
+
+  const trauma = t.match(/(?:Gain|gain|suffer|Suffer|take|Take)\s+(1d3|\d+|one|two|a)\s+levels?\s+of\s+Psionic Trauma/i);
+  if (trauma) addEffect(effects, `Gain ${trauma[1].replace(/^a$/i, '1').replace(/^one$/i, '1').replace(/^two$/i, '2')} levels of Psionic Trauma.`);
+  if (/ignore the first level/i.test(t) && /Psionic Trauma/i.test(t)) addEffect(effects, 'Ignore the next level of Psionic Trauma gained.');
+  if (/reduce it by 1|reduce (?:your )?Psionic Trauma by 1/i.test(t)) addEffect(effects, 'Reduce Psionic Trauma by 1.');
+  if (/Lose 1d3 Psi Strength|reduce (?:your )?Psi Strength by 1|lose 1 Psi|Lose one Psionic Strength/i.test(t)) addEffect(effects, 'Lose Psi Strength.');
+  const gainPsi = t.match(/Increase (?:your )?Psionic Strength by \+?(\d+)|Gain \+?(\d+) Psi(?:onic)? Strength/i);
+  if (gainPsi) addEffect(effects, `Gain +${gainPsi[1] ?? gainPsi[2]} Psi Strength.`);
+  if (/new Basic Talent|Basic Psionic Talent|Basic Psi Talent|train in a new Talent|Training in 1 Talent/i.test(t)) addEffect(effects, 'Gain a Basic Psionic Talent.');
+  if (/New Advanced Talent|test for one Advanced Talent|Advanced Talent/i.test(t)) addEffect(effects, 'Gain or test for an Advanced Talent.');
+  if (/[+-]\d\s*DM to (?:any one |an? |one )?(?:Basic Talent Power|power|Power|Talent)/i.test(t)) addEffect(effects, 'Record psionic Talent or Power DM modifier.');
+  if (/Psi cost .*half|cost .*half/i.test(t)) addEffect(effects, 'Record one power with half Psi cost.');
+  if (/becomes impotent|cannot use it/i.test(t) && /Psionic Powers?|Power/i.test(t)) addEffect(effects, 'Record one unusable psionic power.');
 
   const benefitDm = t.match(/\+([124])\s*DM to (?:any one |one of your |your |next )?(?:Cash )?Benefits? roll/i);
   if (benefitDm) addEffect(effects, `Apply +${benefitDm[1]} DM to next Benefit roll.`);
@@ -531,6 +551,7 @@ function classifyStateChange(effect) {
   if (/continue in this career/i.test(effect)) return { type: 'careerProgression', operation: 'continue', detail: effect };
   if (/ship .*destroyed|Ship Share|Weapon benefit|Armou?r benefit|equipment award/i.test(effect)) return { type: 'asset', operation: 'modify', detail: effect };
   if (/Gain .*Addiction|Lose any Addictions/i.test(effect)) return { type: 'condition', operation: 'modify', target: 'addiction', detail: effect };
+  if (/Psionic Trauma|Talent|Power|Psi Strength/i.test(effect)) return { type: 'psionics', operation: 'modify', detail: effect };
   if (/Gain .*Secret/i.test(effect)) return { type: 'secret', operation: 'add', detail: effect };
   if (/Choose one skill|Gain .*level|Gain [A-Z][A-Za-z -]+ [01]|Gain an extra skill/i.test(effect)) return { type: 'skill', operation: 'add', detail: effect };
   if (/Strength|Dexterity|Endurance|Intelligence|Education|Social Standing|Str|Dex|End|Int|Edu|Soc/i.test(effect)) return { type: 'characteristic', operation: /Reduce|Lose/i.test(effect) ? 'subtract' : 'add', detail: effect };

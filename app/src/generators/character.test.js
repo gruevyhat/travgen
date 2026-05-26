@@ -5,6 +5,7 @@ import {
   CAREER_EXPANSIONS,
   buildCombatTable,
   careerCatalog,
+  careerGroups,
   choiceBenefit,
   applySkillOrStat,
   detectEventChoiceType,
@@ -18,7 +19,6 @@ import {
   resolveCareerEvent,
   resolveMishap,
 } from './character.js';
-import { generateStats } from './stats.js';
 
 function backgroundAwards(character) {
   const end = character.history.indexOf('TERM 0');
@@ -56,6 +56,15 @@ function eventState(overrides = {}) {
       forceCareer: null,
       blockedCareers: new Set(),
       autoQualifyCareers: new Set(),
+    },
+    psionics: {
+      trauma: 0,
+      traumaIgnore: 0,
+      talentDms: [],
+      powerDms: [],
+      efficientPowers: [],
+      lostPowers: [],
+      notes: [],
     },
     creditsRef: () => 0,
     setCredits: () => {},
@@ -210,6 +219,16 @@ describe('character generator', () => {
     expect(mishap.continueCareer).toBe(true);
   });
 
+  it('applies Book 04 psionic trauma from psion incidents', () => {
+    const stats = { Str: 7, Dex: 7, End: 7, Int: 7, Edu: 7, Soc: 7, Psi: 7 };
+    const state = eventState({ career: 'Dedicated Psion Agency', spec: 'Research', skills: {} });
+
+    const mishap = resolveMishap(fixedD6(1), 3, stats, state);
+
+    expect(state.psionics.trauma).toBe(2);
+    expect(mishap.applied).toContain('Psionic Trauma +2');
+  });
+
   it('does not injure the character for injury rolls assigned to contacts or family', () => {
     const stats = { Str: 7, Dex: 7, End: 7, Int: 7, Edu: 7, Soc: 7, Psi: 7 };
     const state = eventState({ career: 'Agent', spec: 'Law Enforcement', skills: {}, contacts: ['Contact'] });
@@ -294,8 +313,8 @@ describe('character generator', () => {
     expect(skills.Science).toBeUndefined();
 
     const psionology = applySkillOrStat(fixedD6(1), stats, skills, 'Science (psionology)', 1, history, 'from test');
-    expect(psionology.name).toBe('Life Science (psionicology)');
-    expect(skills['Life Science (psionicology)']).toBe(1);
+    expect(psionology.name).toBe('Science (Psionics)');
+    expect(skills['Science (Psionics)']).toBe(1);
   });
 
   it('keeps specialty rolls as specialty entries even when the parent skill exists', () => {
@@ -307,6 +326,14 @@ describe('character generator', () => {
     gainSkill(skills, awarded, 0);
     normalizeSpecialtySkills(skills);
     expect(skills[awarded]).toBeGreaterThanOrEqual(skills.Drive);
+  });
+
+  it('resolves open skill placeholders before adding skills', () => {
+    const skills = {};
+
+    expect(resolveAwardedSkill(fixedD6(1), skills, 'Melee or Gun Combat')).toMatch(/^(Melee|Gun Combat)(?: \(|$)/);
+    expect(resolveAwardedSkill(fixedD6(1), skills, 'Any Skill')).not.toMatch(/^(Any|Skill)$/);
+    expect(resolveAwardedSkill(fixedD6(1), skills, 'Skill')).not.toBe('Skill');
   });
 
   it('chooses an existing high-ranked skill for any-skill improvement text', () => {
@@ -360,20 +387,102 @@ describe('character generator', () => {
     expect(qualificationState.pending.autoQualifyCareers.has('Agent')).toBe(true);
   });
 
-  it('adds psionic powers when psionics are enabled', () => {
-    const character = generateCharacter({ seed: 'psi1234', terms: 3, psi: 'traditional', expansions: { psion: true } });
+  it('adds psionic powers for characters with psionic talents', () => {
+    const character = generateCharacter({
+      seed: 'psi1234',
+      terms: 1,
+      psi: 'traditional',
+      upp: '777777~F',
+      careerPlan: [{ career: 'Psion', spec: 'Wild Talent' }],
+    });
 
     expect(character.psionics).toBeTruthy();
     expect(character.psionics.rating).toBeGreaterThanOrEqual(0);
     expect(character.psionics.powers.length).toBeGreaterThan(0);
   });
 
-  it('uses psi mode adjusted psi values for characters', () => {
-    const seed = 'psimode1234';
-    const expected = generateStats({ seed, method: 'heroic', psi: 'science fantasy' }).psiValue;
-    const character = generateCharacter({ seed, terms: 1, method: 'heroic', psi: 'science fantasy' });
+  it('uses the core Psion specialist table when Book 04 is not enabled', () => {
+    const character = generateCharacter({
+      seed: 'corepsionbt',
+      terms: 1,
+      psi: 'traditional',
+      upp: '777777~F',
+      careerPlan: [{ career: 'Psion', spec: 'Wild Talent' }],
+    });
+    const basicTraining = character.terms[0].steps.find((step) => step.stage === 'Basic Training');
 
-    expect(character.stats.Psi).toBe(Math.max(0, expected - 1));
+    expect(character.terms[0].Career).toBe('Psion');
+    expect(basicTraining.roll).toBe('all specialist skills');
+    expect(basicTraining.detail).toBe('First core Psion term grants all specialist skills at level 0.');
+    expect(basicTraining.result).toContain('Deception 0');
+    expect(basicTraining.result).toContain('Stealth 0');
+    expect(basicTraining.result).toContain('Streetwise 0');
+    expect(basicTraining.result).not.toContain('Melee or Gun Combat');
+    expect(basicTraining.result).not.toContain('Clairvoyance 0');
+  });
+
+  it('uses Dedicated Psion Agency basic talent training', () => {
+    const character = generateCharacter({
+      seed: 'psionbt',
+      terms: 1,
+      psi: 'traditional',
+      upp: '777777~F',
+      expansions: { psion: true },
+      careerPlan: [{ career: 'Dedicated Psion Agency', spec: 'Research' }],
+    });
+    const basicTraining = character.terms[0].steps.find((step) => step.stage === 'Basic Training');
+
+    expect(basicTraining.roll).toMatch(/^1d6 = [1-6]$/);
+    expect(basicTraining.detail).toContain('Dedicated Psion Agency basic training grants');
+    expect(basicTraining.detail).not.toContain('Book 04');
+    expect(basicTraining.result).toMatch(/(Awareness|Clairvoyance|Telekinesis|Telepathy|Teleportation|Special Psionic Talent) 0/);
+    expect(basicTraining.result).not.toContain('Deception 0');
+    expect(basicTraining.result).not.toContain('Streetwise 0');
+  });
+
+  it('exposes the core Psion career by default and Book 04 branches when enabled', () => {
+    const coreCatalog = careerCatalog();
+    const catalog = careerCatalog({ psion: true });
+
+    expect(CAREER_EXPANSIONS.find((expansion) => expansion.key === 'psion')?.label).toBe('Psion');
+    expect(coreCatalog.Psion).toEqual(['Adept', 'Psi-Warrior', 'Wild Talent']);
+    expect(coreCatalog['Dedicated Psion Agency']).toBeUndefined();
+    expect(catalog.Psion).toBeUndefined();
+    expect(catalog['Dedicated Psion Agency']).toEqual(['Liaison', 'Pursuit', 'Research']);
+    expect(catalog['Temporal Agency']).toContain('Warden');
+    expect(catalog['Mystical Order']).toContain('Pilgrim');
+
+    const coreGroup = careerGroups({}, { Psion: coreCatalog.Psion }).find((group) => group.label === 'Core Rulebook');
+    expect(coreGroup.careers).toContain('Psion');
+  });
+
+  it('applies core Psion incident Psi Strength changes', () => {
+    const eventStats = { Str: 7, Dex: 7, End: 7, Int: 7, Edu: 7, Soc: 7, Psi: 7 };
+    const eventStateForPsi = eventState({ career: 'Psion', spec: 'Wild Talent', skills: {} });
+    const event = resolveCareerEvent(fixedD6(1), 8, eventStats, eventStateForPsi.skills, 'Psion', 'Wild Talent', eventStateForPsi, []);
+
+    expect(eventStats.Psi).toBe(8);
+    expect(event.applied).toContain('Psi 7 -> 8');
+
+    const mishapStats = { Str: 7, Dex: 7, End: 7, Int: 7, Edu: 7, Soc: 7, Psi: 7 };
+    const mishapState = eventState({ career: 'Psion', spec: 'Wild Talent', skills: {} });
+    const mishap = resolveMishap(fixedD6(1), 2, mishapStats, mishapState);
+
+    expect(mishapStats.Psi).toBe(6);
+    expect(mishap.applied).toContain('Psi 7 -> 6');
+  });
+
+  it('subtracts one Psi for each non-psionic career term', () => {
+    const character = generateCharacter({
+      seed: 'psidecay1234',
+      terms: 1,
+      psi: 'traditional',
+      upp: 'A77777~7',
+      careerPlan: [{ career: 'Agent', spec: 'Law Enforcement' }],
+    });
+
+    expect(character.terms[0].Career).toBe('Agent');
+    expect(character.stats.Psi).toBe(6);
   });
 
   it('falls back to structured career events when local event text is unavailable', () => {
@@ -390,9 +499,9 @@ describe('character generator', () => {
     const merchantTraining = structuredCareerIncidents.careers.Merchant.events.entries.find((entry) => entry.roll === 8);
 
     expect(structuredCareerIncidents.metadata.counts).toMatchObject({
-      careers: 57,
-      events: 1908,
-      mishaps: 436,
+      careers: 70,
+      events: 2371,
+      mishaps: 613,
       lifeEvents: 11,
       wartimeEvents: 11,
       navalEvents: 11,
@@ -425,6 +534,11 @@ describe('character generator', () => {
     expect(merchantTraining.effects.always).toEqual([
       'Choose one skill gain from: Advocate, Admin, Diplomat, Investigate.',
     ]);
+    expect(structuredCareerIncidents.careers['Dedicated Psion Agency'].events.entries).toHaveLength(42);
+    expect(structuredCareerIncidents.careers['Mystical Order'].mishaps.entries).toHaveLength(11);
+    expect(structuredCareerIncidents.careers.Psion.events.entries).toHaveLength(11);
+    expect(structuredCareerIncidents.careers.Psion.mishaps.entries).toHaveLength(6);
+    expect(structuredCareerIncidents.careers.Psion.events.entries.find((entry) => entry.roll === 8).rulesText).toBe('Gain +1 Psi Strength.');
     expect(JSON.stringify(structuredCareerIncidents)).not.toContain('Your ship is ambushed by enemy vessels');
     expect(JSON.stringify(structuredCareerIncidents)).not.toContain('Black Ferghus');
   });

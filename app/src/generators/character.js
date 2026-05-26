@@ -1,6 +1,14 @@
 import gameData from '../data/gameData.json';
 import coreRules from '../data/coreRules.json';
 import structuredCareerIncidents from '../data/structuredCareerIncidents.json';
+import {
+  ADVANCED_PSIONIC_TALENTS,
+  BASIC_PSIONIC_TALENTS,
+  BOOK04_PSION_SKILLS,
+  PSION_BOOK04,
+  PSIONIC_POWERS,
+  PSIONIC_TALENTS,
+} from '../data/psionBook04.js';
 import { choice, learnSkills, sample, titleCase } from './helpers.js';
 import { generateName, ETHNICITIES, GENDERS } from './names.js';
 import { createRng, normalizeSeed } from './random.js';
@@ -14,7 +22,6 @@ const STAT_NAMES = ['Str', 'Dex', 'End', 'Int', 'Edu', 'Soc'];
 const PHYSICAL_STATS = ['Str', 'Dex', 'End'];
 const MENTAL_STATS = ['Int', 'Edu'];
 const MILITARY_CAREERS = new Set(['Army', 'Navy', 'Marines']);
-const PSIONIC_TALENTS = ['Telepathy', 'Clairvoyance', 'Telekinesis', 'Awareness', 'Teleportation'];
 const CAREER_QUALIFICATION_ALIASES = {
   Investigator: 'Agent',
   'Law Enforcement': 'Agent',
@@ -23,14 +30,8 @@ const CAREER_QUALIFICATION_ALIASES = {
   Psionist: 'Psion',
   Psion: 'Psion',
 };
-const PSIONIC_POWERS = {
-  Telepathy: ['Life Detection', 'Telempathy', 'Read Surface Thoughts', 'Send Thoughts', 'Probe', 'Assault'],
-  Clairvoyance: ['Sense', 'Clairvoyance', 'Clairaudience', 'Combined Clairvoyance and Clairaudience'],
-  Telekinesis: ['Telekinetic Manipulation'],
-  Awareness: ['Suspended Animation', 'Awareness', 'Enhanced Awareness'],
-  Teleportation: ['Personal Teleportation'],
-};
 const SKILL_SPECIALTIES = {
+  Science: ['Psionics', 'Temporal', 'Dimensional'],
   Animals: ['riding', 'training', 'veterinary'],
   Art: ['acting', 'dance', 'holography', 'instrument', 'sculpting', 'writing'],
   Drive: ['hovercraft', 'tracked', 'wheeled'],
@@ -50,6 +51,13 @@ const SKILL_SPECIALTIES = {
   Trade: ['biologicals', 'civil engineering', 'hydroponics', 'polymers'],
 };
 const SCIENCE_SKILLS = ['Life Science', 'Social Science', 'Physical Science', 'Space Science'];
+const PSION_BOOK04_CAREERS = new Set(Object.keys(PSION_BOOK04.careers));
+const PSION_BOOK04_SKILLS = new Set(BOOK04_PSION_SKILLS);
+const PSION_BOOK04_ENTRY_CAREER = 'Dedicated Psion Agency';
+const CORE_PSION_CAREER = 'Psion';
+const BOOK04_SKILL_PATTERN = BOOK04_PSION_SKILLS
+  .map((skill) => skill.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  .join('|');
 const DRAFT_TABLE = [
   ['Navy', null],
   ['Army', null],
@@ -92,10 +100,16 @@ export const CORE_SKILLS = [
   'Gambler', 'Gun Combat', 'Gunner', 'Heavy Weapons', 'Investigate',
   'Jack of all Trades', 'Language', 'Leadership', 'Life Science',
   'Mechanic', 'Medic', 'Melee', 'Navigation', 'Persuade', 'Physical Science',
-  'Pilot', 'Profession', 'Recon', 'Remote Operations', 'Seafarer', 'Sensors',
+  'Pilot', 'Profession', 'Recon', 'Remote Operations', 'Science', 'Seafarer', 'Sensors',
   'Social Science', 'Space Science', 'Stealth', 'Steward', 'Streetwise',
   'Survival', 'Tactics', 'Trade', 'Vacc Suit', 'Zero-G',
 ];
+
+export const BOOK04_SKILL_LIST = BOOK04_PSION_SKILLS.filter((skill) => !PSIONIC_TALENTS.includes(skill));
+
+const RANDOM_SKILL_POOL = CORE_SKILLS.filter((skill) =>
+  skill !== 'Science' && !PSION_BOOK04_SKILLS.has(skill) && !PSIONIC_TALENTS.includes(skill)
+);
 
 export const CAREER_EXPANSIONS = [
   { key: 'psion', label: 'Psion' },
@@ -123,15 +137,26 @@ export function careerCatalog(expansions = {}) {
   );
 }
 
+export function isBook04PsionCareer(career) {
+  return PSION_BOOK04_CAREERS.has(career);
+}
+
+export function isPsionicCareer(career) {
+  return career === CORE_PSION_CAREER || PSION_BOOK04_CAREERS.has(career);
+}
+
 export function careerGroups(expansions = {}, activeCareers = {}) {
   const active = new Set(Object.keys(activeCareers).filter((c) => !c.endsWith(' Officer')));
   const groups = [];
-  const coreNames = Object.keys(gameData.CAREERS).filter((c) => !c.endsWith(' Officer') && active.has(c)).sort();
+  const coreCareerSource = !expansions.psion && gameData.PSION
+    ? { ...gameData.CAREERS, ...gameData.PSION }
+    : gameData.CAREERS;
+  const coreNames = Object.keys(coreCareerSource).filter((c) => !c.endsWith(' Officer') && active.has(c)).sort();
   if (coreNames.length) groups.push({ label: 'Core Rulebook', careers: coreNames });
   for (const { key, label } of CAREER_EXPANSIONS) {
-    const dataKey = EXPANSIONS[key];
-    if (!expansions[key] || !dataKey || !gameData[dataKey]) continue;
-    const names = Object.keys(gameData[dataKey]).filter((c) => !c.endsWith(' Officer') && active.has(c)).sort();
+    const data = expansionCareerData(key);
+    if (!expansions[key] || !data) continue;
+    const names = Object.keys(data).filter((c) => !c.endsWith(' Officer') && active.has(c)).sort();
     if (names.length) groups.push({ label, careers: names });
   }
   return groups;
@@ -155,7 +180,7 @@ export function generateCharacter(options = {}) {
   const termsRequested = clampInt(options.terms, 1, 8, 3);
   const stats = statsFromOptions(options, seed, rng);
   const skills = {};
-  const history = [`BACKGROUND`, ` Starting UPP: ${formatUpp(stats)} [${averageCore(stats).toFixed(1)}]`];
+  const history = [`BACKGROUND`, ` Starting UPP: ${formatUpp(stats, options.psi ? stats.Psi : null)} [${averageCore(stats).toFixed(1)}]`];
   const terms = [];
   const benefits = [];
   const equipment = [];
@@ -168,6 +193,7 @@ export function generateCharacter(options = {}) {
   const lifeEvents = [];
   const aging = [];
   const debts = [];
+  const psionState = createPsionState();
   let credits = 0;
   let cashRolls = 0;
   let currentCareer = null;
@@ -205,21 +231,31 @@ export function generateCharacter(options = {}) {
     term.steps = [];
     history.push(`TERM ${index}`);
     const requested = requestedPath[index];
-    if (requested?.career && careers[requested.career] && canEnterCareer(requested.career, currentCareer, enteredCareers, pending)) {
-      currentCareer = requested.career;
+    const requestedCareer = requested?.career ? resolveCareerForCatalog(requested.career, careers) : null;
+    if (requestedCareer && careers[requestedCareer] && canEnterCareer(requestedCareer, currentCareer, enteredCareers, pending)) {
+      currentCareer = requestedCareer;
       currentSpec = careers[currentCareer][requested.spec] ? requested.spec : choice(rng, Object.keys(careers[currentCareer]));
       newCareer = index === 0 || terms[index - 1].Career !== currentCareer;
     } else if (index > 0 && !newCareer && currentCareer) {
       currentCareer = terms[index - 1].Career;
       currentSpec = terms[index - 1].Spec;
-    } else if (pending.forceCareer && careers[pending.forceCareer] && canEnterCareer(pending.forceCareer, currentCareer, enteredCareers, pending)) {
-      currentCareer = pending.forceCareer;
-      currentSpec = choice(rng, Object.keys(careers[currentCareer]));
-      pending.forceCareer = null;
-      newCareer = true;
+    } else if (pending.forceCareer) {
+      const forcedCareer = resolveCareerForCatalog(pending.forceCareer, careers);
+      if (forcedCareer && careers[forcedCareer] && canEnterCareer(forcedCareer, currentCareer, enteredCareers, pending)) {
+        currentCareer = forcedCareer;
+        currentSpec = choice(rng, Object.keys(careers[currentCareer]));
+        pending.forceCareer = null;
+        newCareer = true;
+      } else {
+        [currentCareer, currentSpec] = pickCareer(rng, careers, stats, enteredCareers, currentCareer, pending, skills, index);
+        newCareer = true;
+      }
     } else {
-      [currentCareer, currentSpec] = pickCareer(rng, careers, stats, enteredCareers, currentCareer, pending);
+      [currentCareer, currentSpec] = pickCareer(rng, careers, stats, enteredCareers, currentCareer, pending, skills, index);
       newCareer = true;
+    }
+    if (!currentSpec) {
+      currentSpec = choice(rng, Object.keys(careers[currentCareer]));
     }
     if (pending.forceDraft && newCareer) {
       [currentCareer, currentSpec, usedDraft] = draftOrDrift(rng, careers, fallbackCareers, usedDraft);
@@ -232,7 +268,11 @@ export function generateCharacter(options = {}) {
     history.push(` Career: ${currentCareer} (${currentSpec}).`);
 
     let table = careers[currentCareer][currentSpec];
-    term.Qualification = qualify(rng, stats, table, currentCareer, enteredCareers, newCareer, pending);
+    term.Qualification = qualify(rng, stats, table, currentCareer, enteredCareers, newCareer, pending, {
+      age: gameData.STARTING_AGE + (index * 4),
+      skills,
+      termIndex: index,
+    });
     term.Q = term.Qualification.success;
     term.steps.push({
       stage: 'Qualification',
@@ -262,10 +302,10 @@ export function generateCharacter(options = {}) {
     }
 
     term.Edu = index === 0 ? backgroundSkillBudget : 0;
-    term.BT = basicTrainingCount(index, newCareer, terms, currentCareer);
-    if (term.BT) {
-      const basic = getSkillSlice(currentCareer, currentSpec, 'BT');
-      const learned = index === 0 ? basic : [choice(rng, basic)];
+    const basicTraining = resolveBasicTraining(rng, index, newCareer, terms, currentCareer, currentSpec, skills);
+    term.BT = basicTraining?.entries?.length ?? 0;
+    if (basicTraining?.entries?.length) {
+      const learned = basicTraining.entries;
       const resolvedLearned = learned.map(([skill, value]) => [resolveAwardedSkill(rng, skills, skill), value]);
       resolvedLearned.forEach(([skill, value]) => {
         gainSkill(skills, skill, value);
@@ -273,9 +313,9 @@ export function generateCharacter(options = {}) {
       });
       term.steps.push({
         stage: 'Basic Training',
-        roll: index === 0 ? 'all service skills' : 'automated pick',
+        roll: basicTraining.roll,
         result: resolvedLearned.map(([skill, value]) => `${skill} ${value}`).join(', '),
-        detail: index === 0 ? 'First career grants all service skills at level 0.' : 'New career grants one service skill.',
+        detail: basicTraining.detail,
       });
     }
 
@@ -307,6 +347,7 @@ export function generateCharacter(options = {}) {
         awards,
         currentSegment,
         pending,
+        psionics: psionState,
         creditsRef: () => credits,
         setCredits: (value) => { credits = value; },
       }), index, currentCareer, currentSpec);
@@ -340,6 +381,7 @@ export function generateCharacter(options = {}) {
         skills,
         currentSegment,
         pending,
+        psionics: psionState,
         setCredits: (value) => { credits = value; },
         creditsRef: () => credits,
       }, history), index, currentCareer, currentSpec);
@@ -424,7 +466,9 @@ export function generateCharacter(options = {}) {
       detail: term.Aging?.crisis ? `Medical debt ${term.Aging.crisis.amount} Cr.` : '',
     });
     terms.push(term);
-    stats.Psi = Math.max(0, stats.Psi - 1);
+    if (stats.Psi !== undefined && !isPsionicCareer(currentCareer)) {
+      stats.Psi = Math.max(0, stats.Psi - 1);
+    }
 
     const finalTerm = index === termsRequested - 1;
     const leavingCareer = finalTerm || !term.S || (term.MustLeave && !term.MustContinue);
@@ -476,7 +520,7 @@ export function generateCharacter(options = {}) {
   for (const debt of debts) credits -= debt.amount;
   normalizeSpecialtySkills(skills);
   const combat = buildCombatTable(equipment, skills, stats);
-  const psionics = buildPsionics(skills, stats, terms, options);
+  const psionics = buildPsionics(skills, stats, terms, options, psionState);
   const spacecraft = generateSpacecraft(rng, careerPath, benefits, equipment);
   const resume = buildResume({ terms, skills, benefits, equipment, contacts, enemies, awards, injuries, events, mishaps, lifeEvents, careerPath });
   const bio = buildCharacterBio({ name, gender, homeworld, backgroundSkills: backgroundSkills.map(([skill]) => skill), careerPath, events, mishaps, lifeEvents });
@@ -541,9 +585,12 @@ export function generateCharacter(options = {}) {
 
 function buildCareers(expansions) {
   const careers = structuredClone(gameData.CAREERS);
+  if (!expansions.psion && gameData.PSION) {
+    Object.assign(careers, structuredClone(gameData.PSION));
+  }
   for (const [key, dataKey] of Object.entries(EXPANSIONS)) {
     if (expansions[key]) {
-      Object.assign(careers, structuredClone(gameData[dataKey]));
+      Object.assign(careers, structuredClone(expansionCareerData(key, dataKey)));
     }
   }
   if (expansions.chthonianStars) {
@@ -562,6 +609,21 @@ function buildCareers(expansions) {
     }
   }
   return careers;
+}
+
+function expansionCareerData(key, dataKey = EXPANSIONS[key]) {
+  if (key === 'psion') return PSION_BOOK04.careers;
+  return dataKey && gameData[dataKey] ? gameData[dataKey] : null;
+}
+
+function resolveCareerForCatalog(career, careers) {
+  if (!career) return null;
+  if (careers[career]) return career;
+  if ([CORE_PSION_CAREER, PSION_BOOK04_ENTRY_CAREER].includes(career)) {
+    if (careers[CORE_PSION_CAREER]) return CORE_PSION_CAREER;
+    if (careers[PSION_BOOK04_ENTRY_CAREER]) return PSION_BOOK04_ENTRY_CAREER;
+  }
+  return null;
 }
 
 function buildFallbackCareers(expansions) {
@@ -647,16 +709,22 @@ function shouldAttemptCommission(stats, advancementTable) {
   return commissionScore >= advancementScore - 2;
 }
 
-function pickCareer(rng, careers, stats, enteredCareers, currentCareer, pending = null) {
+function pickCareer(rng, careers, stats, enteredCareers, currentCareer, pending = null, skills = {}, termIndex = 0) {
   const ranked = [];
   for (const [career, specs] of Object.entries(careers)) {
     if (!canEnterCareer(career, currentCareer, enteredCareers, pending) || career.endsWith('Officer')) continue;
+    if (!careerPrerequisiteMet(career, skills)) continue;
     for (const [spec, table] of Object.entries(specs)) {
       const score = Object.values(table).reduce((total, [stat, target]) => {
         if (!target) return total;
+        const skillLevel = skills[stat];
+        if (skillLevel !== undefined) return total + (skillLevel - target);
         return total + ((stats[stat] ?? 0) - target);
       }, 0);
-      ranked.push([score, career, spec]);
+      const rule = psionCareerRule(career);
+      const age = gameData.STARTING_AGE + (termIndex * 4);
+      const ageScore = rule?.agePenalty && age >= rule.agePenalty.min ? rule.agePenalty.dm : 0;
+      ranked.push([score + ageScore, career, spec]);
     }
   }
   ranked.sort((a, b) => b[0] - a[0]);
@@ -664,8 +732,12 @@ function pickCareer(rng, careers, stats, enteredCareers, currentCareer, pending 
   return [pick[1], pick[2]];
 }
 
-function qualify(rng, stats, table, career, enteredCareers, newCareer, pending = null) {
+function qualify(rng, stats, table, career, enteredCareers, newCareer, pending = null, context = {}) {
   if (!table.Qual?.[1] || !newCareer) return { success: true, reason: 'continuing current career' };
+  if (pendingAutoQualifies(pending, career)) {
+    pending.nextQualificationDm = 0;
+    return { success: true, reason: 'automatic qualification from prior event' };
+  }
   if (career === 'Nobility' || career === 'Aristocrat') {
     const total = stats.Soc;
     return {
@@ -678,22 +750,41 @@ function qualify(rng, stats, table, career, enteredCareers, newCareer, pending =
       reason: 'Social Standing qualification',
     };
   }
-  if (career === 'Psion') {
-    const total = stats.Psi - enteredCareers.length;
+  const psionRule = psionCareerRule(career);
+  if (psionRule) {
+    const prerequisite = missingPsionPrerequisite(psionRule, context.skills ?? {});
+    if (prerequisite) {
+      if (pending) pending.nextQualificationDm = 0;
+      return {
+        natural: null,
+        total: null,
+        success: false,
+        stat: table.Qual[0],
+        target: table.Qual[1],
+        mods: 0,
+        reason: prerequisite,
+      };
+    }
+    const mod = psionQualificationDm(psionRule, stats, enteredCareers, career, pending, context.age);
+    if (pending) pending.nextQualificationDm = 0;
+    if (psionRule.qualification === 'talent' || PSIONIC_TALENTS.includes(table.Qual[0])) {
+      const result = rollTalentCheck(rng, stats, context.skills ?? {}, table.Qual, mod);
+      return {
+        ...result,
+        mods: mod,
+        stat: table.Qual[0],
+        target: table.Qual[1],
+        reason: `${table.Qual[0]} talent qualification`,
+      };
+    }
+    const result = rollCheck(rng, stats, table.Qual, mod);
     return {
-      natural: null,
-      total,
-      success: total >= table.Qual[1],
-      stat: 'Psi',
+      ...result,
+      mods: mod,
+      stat: table.Qual[0],
       target: table.Qual[1],
-      mods: -enteredCareers.length,
-      reason: 'Psionic Strength qualification',
+      reason: 'Book 04 psion qualification',
     };
-  }
-  if (pending?.autoQualifyCareers?.has(career)) {
-    pending.autoQualifyCareers.delete(career);
-    pending.nextQualificationDm = 0;
-    return { success: true, reason: 'automatic qualification from prior event' };
   }
   const mod = -previousCareerCount(enteredCareers, career) + (pending?.nextQualificationDm ?? 0);
   if (pending) pending.nextQualificationDm = 0;
@@ -718,6 +809,61 @@ function rollCheck(rng, stats, [stat, target], mods = 0) {
   };
 }
 
+function rollTalentCheck(rng, stats, skills, [talent, target], mods = 0) {
+  const natural = d6(rng, 2);
+  const talentLevel = skills[talent] ?? -3;
+  const total = natural + talentLevel + modifier(stats.Psi ?? 0) + mods;
+  return {
+    natural,
+    total,
+    success: natural !== 2 && total >= target,
+    stat: talent,
+    target,
+    mods,
+    skillLevel: talentLevel,
+  };
+}
+
+function pendingAutoQualifies(pending, career) {
+  if (!pending?.autoQualifyCareers) return false;
+  const aliases = [career];
+  if (career === CORE_PSION_CAREER) aliases.push(PSION_BOOK04_ENTRY_CAREER);
+  if (career === PSION_BOOK04_ENTRY_CAREER) aliases.push(CORE_PSION_CAREER);
+  const matched = aliases.find((alias) => pending.autoQualifyCareers.has(alias));
+  if (!matched) return false;
+  pending.autoQualifyCareers.delete(matched);
+  return true;
+}
+
+function psionCareerRule(career) {
+  return PSION_BOOK04.qualificationRules[career] ?? null;
+}
+
+function psionQualificationDm(rule, stats, enteredCareers, career, pending = null, age = gameData.STARTING_AGE) {
+  let dm = (pending?.nextQualificationDm ?? 0)
+    + previousCareerCount(enteredCareers, career) * (rule.previousCareerDm ?? -2);
+  for (const condition of rule.conditionalDms ?? []) {
+    if ((stats[condition.stat] ?? 0) >= condition.min) dm += condition.dm;
+  }
+  if (rule.agePenalty && age >= rule.agePenalty.min) dm += rule.agePenalty.dm;
+  return dm;
+}
+
+function missingPsionPrerequisite(rule, skills) {
+  if (rule.prerequisite === 'trainedTalent' && !knownPsionicTalents(skills).length) {
+    return 'requires one trained psionic Talent';
+  }
+  if (rule.requiredTalent && (skills[rule.requiredTalent] ?? -1) < 0) {
+    return `requires ${rule.requiredTalent} Talent`;
+  }
+  return null;
+}
+
+function careerPrerequisiteMet(career, skills = {}) {
+  const rule = psionCareerRule(career);
+  return !rule || !missingPsionPrerequisite(rule, skills);
+}
+
 function skillRoll(rng, stats, skills, career, spec, history, { commissioned = false } = {}) {
   const baseCareer = career.replace(' Officer', '');
   const tabs = availableSkillTables(baseCareer, spec, stats, commissioned);
@@ -730,7 +876,7 @@ function skillRoll(rng, stats, skills, career, spec, history, { commissioned = f
 
 function rankRoll(rng, stats, skills, career, spec, rank, history) {
   const key = `${career}|${spec}`;
-  const entry = gameData.RANKS[key]?.[Math.min(rank, 6)];
+  const entry = careerRankTable(career, spec)?.[Math.min(rank, 6)];
   if (!entry) return null;
   const applied = applySkillOrStat(rng, stats, skills, entry[0], entry[1], history, 'from advancement');
   return { table: 'Ranks and Bonuses', roll: rank, entry, applied };
@@ -751,9 +897,46 @@ function applySkillOrStat(rng, stats, skills, attr, value, history, source) {
 }
 
 function getSkillSlice(career, spec, tab) {
-  const table = gameData.SKILLS[`${career}|${spec}`] ?? gameData.SKILLS[`Drifter|Wanderer`];
+  const table = careerSkillTable(career, spec) ?? gameData.SKILLS[`Drifter|Wanderer`];
   const start = gameData.SKILL_TYPES[tab] * 6;
   return table.slice(start, start + 6);
+}
+
+function basicTrainingSkillTable(career) {
+  if (career === CORE_PSION_CAREER) return 'Specialization';
+  return 'BT';
+}
+
+function resolveBasicTraining(rng, index, newCareer, terms, career, spec, skills) {
+  const count = basicTrainingCount(index, newCareer, terms, career);
+  if (!count) return null;
+  if (PSION_BOOK04.basicTraining[career]?.type === 'oneBasicTalent') {
+    const roll = d6(rng);
+    const talent = roll <= 5 ? BASIC_PSIONIC_TALENTS[roll - 1] : 'Special Psionic Talent';
+    return {
+      entries: [[talent, 0]],
+      roll: `1d6 = ${roll}`,
+      detail: roll <= 5
+        ? 'Dedicated Psion Agency basic training grants one Basic Talent at level 0.'
+        : 'Dedicated Psion Agency basic training grants a custom Special Talent at level 0.',
+    };
+  }
+  const basicTable = basicTrainingSkillTable(career);
+  const basic = getSkillSlice(career, spec, basicTable);
+  const corePsionTraining = career === CORE_PSION_CAREER;
+  return {
+    entries: index === 0 ? basic : [choice(rng, basic)],
+    roll: index === 0
+      ? (corePsionTraining ? 'all specialist skills' : 'all service skills')
+      : 'automated pick',
+    detail: index === 0
+      ? (corePsionTraining
+        ? 'First core Psion term grants all specialist skills at level 0.'
+        : 'First career grants all service skills at level 0.')
+      : (corePsionTraining
+        ? 'New core Psion career grants one specialist skill.'
+        : 'New career grants one service skill.'),
+  };
 }
 
 function gainSkill(skills, name, value) {
@@ -801,21 +984,39 @@ function explicitSpecialtyBase(name) {
   return match ? match[1].trim() : null;
 }
 
+function careerSkillTable(career, spec) {
+  return PSION_BOOK04.skills[`${career}|${spec}`] ?? gameData.SKILLS[`${career}|${spec}`] ?? null;
+}
+
+function careerRankTable(career, spec) {
+  return PSION_BOOK04.ranks[`${career}|${spec}`] ?? gameData.RANKS[`${career}|${spec}`] ?? null;
+}
+
+function careerBenefitTable(career) {
+  return PSION_BOOK04.benefits[career] ?? gameData.BENEFITS[career] ?? null;
+}
+
+function careerCreditTable(career) {
+  return PSION_BOOK04.credits[career] ?? gameData.CREDITS[career] ?? null;
+}
+
 function choiceCredit(career, roll) {
-  return (gameData.CREDITS[career] ?? gameData.CREDITS.Drifter)?.[roll - 1] ?? 0;
+  return (careerCreditTable(career) ?? gameData.CREDITS.Drifter)?.[roll - 1] ?? 0;
 }
 
 function choiceBenefit(rng, stats, skills, career, roll) {
-  const entry = (gameData.BENEFITS[career] ?? gameData.BENEFITS.Drifter)?.[roll - 1];
+  const entry = (careerBenefitTable(career) ?? gameData.BENEFITS.Drifter)?.[roll - 1];
   if (!entry) return null;
   const picked = Array.isArray(entry[0]) ? choice(rng, entry) : entry;
   const [benefit, mod] = picked;
   if (!benefit) return null;
+  const psionBenefit = resolvePsionBenefit(rng, stats, skills, benefit, mod);
+  if (psionBenefit) return psionBenefit;
   if ([...STAT_NAMES, 'Psi'].includes(benefit)) {
     stats[benefit] = Math.max(0, (stats[benefit] ?? 0) + mod);
     return { name: `${benefit} +${mod}`, source: 'benefit', type: 'stat' };
   }
-  if (Object.values(gameData.SKILLS).some((entries) => entries.some(([skill]) => skill === benefit))) {
+  if ([...Object.values(gameData.SKILLS), ...Object.values(PSION_BOOK04.skills)].some((entries) => entries.some(([skill]) => skill === benefit))) {
     const skill = resolveAwardedSkill(rng, skills, benefit);
     increaseSkill(skills, skill, mod);
     return { name: `${skill} +${mod}`, source: 'benefit', type: 'skill' };
@@ -847,6 +1048,49 @@ function choiceBenefit(rng, stats, skills, career, roll) {
   };
 }
 
+function resolvePsionBenefit(rng, stats, skills, benefit, mod) {
+  if (/^(?:Training in 1 Talent|Advanced Talent Test)$/i.test(benefit)) {
+    const talent = /Advanced/i.test(benefit)
+      ? choosePsionicTalent(rng, skills, ADVANCED_PSIONIC_TALENTS, { preferNew: true })
+      : choosePsionicTalent(rng, skills, BASIC_PSIONIC_TALENTS, { preferNew: true });
+    if (talent) gainSkill(skills, talent, 0);
+    return {
+      name: talent ? `${talent} 0` : benefit,
+      source: 'benefit',
+      type: 'skill',
+    };
+  }
+  if (/Psionic Equipment|Psionic Weapon|Time Machine|Dimensional Ship|Corsair|Scout Ship|Ship of/i.test(benefit)) {
+    return {
+      name: benefit,
+      source: 'benefit',
+      type: 'asset',
+      equipment: { name: benefit, source: 'benefit', cost: 0 },
+    };
+  }
+  if (benefit === 'Combat or Psionic Implant' || benefit === 'Psionic Equipment or Implant') {
+    return {
+      name: benefit,
+      source: 'benefit',
+      type: 'equipment',
+      equipment: { name: benefit, source: 'benefit', cost: 0 },
+    };
+  }
+  if (benefit === 'Combat Implant or End') {
+    if (rng() < 0.5) return choiceBenefit(rng, stats, skills, 'Agent', 5);
+    stats.End = Math.max(0, (stats.End ?? 0) + (mod ?? 1));
+    return { name: 'End +1', source: 'benefit', type: 'stat' };
+  }
+  if (/or Ship Shares|or Ship Share/i.test(benefit)) {
+    return {
+      name: 'Ship Shares',
+      source: 'benefit',
+      type: 'asset',
+    };
+  }
+  return null;
+}
+
 function parseCareerPath(path) {
   if (!path) return [];
   return String(path).split('::').map((term) => {
@@ -856,6 +1100,7 @@ function parseCareerPath(path) {
 }
 
 function basicTrainingCount(index, newCareer, terms, career) {
+  if (PSION_BOOK04.basicTraining[career]?.type === 'oneBasicTalent' && newCareer) return 1;
   if (index === 0) return 6;
   if (newCareer || terms[index - 1]?.Career !== career) return 1;
   return 0;
@@ -909,7 +1154,7 @@ const RANK_TITLES = {
 };
 
 export function rankTitle(career, rank) {
-  const titles = RANK_TITLES[career];
+  const titles = PSION_BOOK04.rankTitles[career] ?? RANK_TITLES[career];
   if (!titles) return null;
   const clamped = Math.max(0, Math.min(6, rank ?? 0));
   return titles[clamped] ?? null;
@@ -1201,7 +1446,7 @@ function localNavalEventEntry(roll) {
 }
 
 function defaultSpec(career) {
-  const specs = gameData.CAREERS[career];
+  const specs = PSION_BOOK04.careers[career] ?? gameData.CAREERS[career];
   return specs ? Object.keys(specs)[0] : null;
 }
 
@@ -1454,6 +1699,7 @@ function applyRawTableText(rng, text, stats, skills, career, spec, state, histor
   applyStatReductionEffects(rng, effectText, stats);
   applyStatGainLossEffects(rng, effectText, stats);
   applySkillEffects(rng, effectText, skills, career, spec, history, choices);
+  applyPsionicEffects(rng, effectText, stats, skills, state);
   if (!isWagerEvent && !isWagerOptional) applyBenefitEffects(rng, effectText, state);
   applyCreditEffects(rng, effectText, state);
 
@@ -1556,12 +1802,12 @@ function applyRawTableText(rng, text, stats, skills, career, spec, state, histor
     state.pending.autoQualifyCareers.add('Rogue');
   }
   if (/automatically (?:become|join|enter|take) (?:the |a )?Psion(?:ist)?(?: career)? next term|take the Psionist\s+career next term/i.test(effectText)) {
-    state.pending.forceCareer = 'Psion';
-    state.pending.autoQualifyCareers.add('Psion');
+    state.pending.forceCareer = CORE_PSION_CAREER;
+    state.pending.autoQualifyCareers.add(CORE_PSION_CAREER);
   }
   if (/Take the Psion career next term/i.test(effectText)) {
-    state.pending.forceCareer = 'Psion';
-    state.pending.autoQualifyCareers.add('Psion');
+    state.pending.forceCareer = CORE_PSION_CAREER;
+    state.pending.autoQualifyCareers.add(CORE_PSION_CAREER);
   }
   applyQualificationEffects(effectText, state);
   if (/may not re-enlist in\s+the\s+Scouts|Block Scout re-enlistment/i.test(effectText)) state.pending.blockedCareers.add('Scout');
@@ -1658,6 +1904,92 @@ function resolveUnusualLifeEvent(rng, stats, state) {
     event.label = 'Ancient technology';
   }
   return event;
+}
+
+function createPsionState() {
+  return {
+    trauma: 0,
+    traumaIgnore: 0,
+    talentDms: [],
+    powerDms: [],
+    efficientPowers: [],
+    lostPowers: [],
+    notes: [],
+  };
+}
+
+function applyPsionicEffects(rng, text, stats, skills, state) {
+  if (!state.psionics) return;
+  const normalized = normalizeRuleText(text);
+
+  if (/reduce it by 1|reduce (?:your )?Psionic Trauma by 1/i.test(normalized) && /Psionic Trauma/i.test(normalized)) {
+    state.psionics.trauma = Math.max(0, state.psionics.trauma - 1);
+  }
+  if (/ignore the first level/i.test(normalized) && /Psionic Trauma/i.test(normalized)) {
+    state.psionics.traumaIgnore += 1;
+  }
+
+  let trauma = 0;
+  const fixedTrauma = normalized.match(/(?:Gain|suffer|take|incurring?)\s+(\d+)\s+levels?\s+of\s+Psionic Trauma/i)
+    ?? normalized.match(/gain\s+a\s+level\s+of\s+Psionic Trauma/i);
+  if (fixedTrauma) trauma += fixedTrauma[1] ? Number.parseInt(fixedTrauma[1], 10) : 1;
+  if (/gain 1 level of Psionic Trauma|take 1 level of Psionic Trauma|1 level of Psionic Trauma/i.test(normalized)) trauma = Math.max(trauma, 1);
+  if (/1d3 levels? of Psionic Trauma/i.test(normalized)) trauma += d3(rng);
+  if (trauma > 0) {
+    const ignored = Math.min(trauma, state.psionics.traumaIgnore);
+    state.psionics.traumaIgnore -= ignored;
+    state.psionics.trauma += trauma - ignored;
+  }
+
+  const losePsi = normalized.match(/(?:Lose|reduce).*?(\d)d3 Psi Strength|Lose 1d3 Psi Strength|Lose Psi Strength|(?:Lose|reduce).*?(?:one|1) Psionic Strength|reduce (?:your )?Psi Strength by 1/i);
+  if (losePsi) {
+    const amount = /1d3/i.test(losePsi[0]) ? d3(rng) : 1;
+    stats.Psi = Math.max(0, (stats.Psi ?? 0) - amount);
+  }
+  const gainPsi = normalized.match(/\bgain\s+\+?(\d+)\s+Psi(?:\s+Strength)?\b/i)
+    ?? normalized.match(/\+(\d+)\s+Psi(?:\s+Strength)?\b/i)
+    ?? normalized.match(/Increase (?:your )?Psionic Strength by \+?(\d+)/i);
+  if (gainPsi) stats.Psi = Math.max(0, (stats.Psi ?? 0) + Number.parseInt(gainPsi[1], 10));
+
+  if (/new Basic Talent|Basic Psionic Talent|Basic Psi Talent|train in a new Talent|Training in 1 Talent/i.test(normalized)) {
+    const talent = choosePsionicTalent(rng, skills, BASIC_PSIONIC_TALENTS, { preferNew: true });
+    if (talent) gainSkill(skills, talent, 0);
+  }
+  if (/new Advanced Talent|Advanced Talent/i.test(normalized) && !/research programme|test for one Advanced Talent/i.test(normalized)) {
+    const talent = choosePsionicTalent(rng, skills, ADVANCED_PSIONIC_TALENTS, { preferNew: true });
+    if (talent) gainSkill(skills, talent, 0);
+  }
+  if (/(?:Gain|Increase)\s+(?:\+1\s+to\s+)?(?:any\s+)?(?:one\s+)?trained Talent|Increase a Talent by 1 level|\+1 to a trained Talent/i.test(normalized)) {
+    const talent = choosePsionicTalent(rng, skills, PSIONIC_TALENTS, { trainedOnly: true });
+    if (talent) increaseSkill(skills, talent, 1);
+  }
+  if (/lose one Talent.*completely/i.test(normalized)) {
+    const talent = choosePsionicTalent(rng, skills, PSIONIC_TALENTS, { trainedOnly: true });
+    if (talent) {
+      delete skills[talent];
+      state.psionics.notes.push(`Lost ${talent} Talent`);
+    }
+  }
+  if (/[+-]\d\s*DM to (?:any one |an? |one )?(?:Basic Talent Power|power|Power)/i.test(normalized)) {
+    const match = normalized.match(/([+-]\d)\s*DM/i);
+    state.psionics.powerDms.push({
+      modifier: Number.parseInt(match?.[1] ?? '1', 10),
+      note: summarizeLocalTableText(normalized),
+    });
+  }
+  if (/[+-]\d\s*DM to (?:any one |an? |one )?Talent/i.test(normalized)) {
+    const match = normalized.match(/([+-]\d)\s*DM/i);
+    state.psionics.talentDms.push({
+      modifier: Number.parseInt(match?.[1] ?? '1', 10),
+      note: summarizeLocalTableText(normalized),
+    });
+  }
+  if (/Psi cost .*half|cost .*half/i.test(normalized)) {
+    state.psionics.efficientPowers.push('One power costs half normal Psi, minimum 1.');
+  }
+  if (/becomes impotent|cannot use it/i.test(normalized) && /Psionic Powers?|Power/i.test(normalized)) {
+    state.psionics.lostPowers.push('One psionic power is unusable.');
+  }
 }
 
 function applyAssociationEffects(rng, text, state) {
@@ -1763,6 +2095,15 @@ function applySkillEffects(rng, text, skills, career, spec, history, choices = {
         gainSkill(skills, resolveAwardedSkill(rng, skills, skillName), Number.parseInt(match[2], 10));
       }
       match = regex.exec(sentence);
+    }
+    const psionRegex = new RegExp(`\\b(${BOOK04_SKILL_PATTERN})(?:\\s*\\([^)]*\\))?\\s+([01])\\b`, 'gi');
+    let psionMatch = psionRegex.exec(sentence);
+    while (psionMatch) {
+      const skillName = psionMatch[0].replace(/\s+[01]$/i, '');
+      if (!choiceSkillKeys.has(skillChoiceKey(skillName))) {
+        gainSkill(skills, resolveAwardedSkill(rng, skills, skillName), Number.parseInt(psionMatch[2], 10));
+      }
+      psionMatch = psionRegex.exec(sentence);
     }
   }
   const conditionalGain = text.match(/\bgain\s+([^.]+?)\s+if you succeed/i);
@@ -1918,12 +2259,12 @@ function applyQualificationEffects(text, state) {
     state.pending.autoQualifyCareers.add('Rogue');
   }
   if (/automatically qualify for (?:a |the )?psion(?:ist)? career/i.test(text)) {
-    state.pending.forceCareer = 'Psion';
-    state.pending.autoQualifyCareers.add('Psion');
+    state.pending.forceCareer = CORE_PSION_CAREER;
+    state.pending.autoQualifyCareers.add(CORE_PSION_CAREER);
   }
   if (/Set next-term automatic qualification for Psion/i.test(text)) {
-    state.pending.forceCareer = 'Psion';
-    state.pending.autoQualifyCareers.add('Psion');
+    state.pending.forceCareer = CORE_PSION_CAREER;
+    state.pending.autoQualifyCareers.add(CORE_PSION_CAREER);
   }
   const mustCareer = text.match(/must take the ([A-Z][A-Za-z ]+?) career next term/i);
   const qualifyCareer = text.match(/automatically qualify for (?:the )?([A-Z][A-Za-z ]+?)(?:\s*\([^)]*\))? career next term/i);
@@ -1947,13 +2288,22 @@ function resolveChecksFromText(rng, text, stats, skills) {
   let match = regex.exec(text);
   while (match) {
     const skill = normalizeSkillName(match[1]).replace(/\s*\(any\)/gi, '');
-    if (!['If', 'Roll', 'Throw', 'Benefit', 'Soc'].includes(skill)) {
+    if (!['If', 'Roll', 'Throw', 'Benefit'].includes(skill)) {
       const target = Number.parseInt(match[2], 10);
       const roll = d6(rng, 2);
-      const skillLevel = skills[skill] ?? skills[skill.split(' (')[0]] ?? -3;
-      const characteristic = skillCheckCharacteristic(skill);
-      const total = roll + skillLevel + modifier(stats[characteristic] ?? 0);
-      checks.push({ skill, characteristic, target, roll, total, success: roll !== 2 && total >= target });
+      if ([...STAT_NAMES, 'Psi'].includes(skill)) {
+        const total = roll + modifier(stats[skill] ?? 0);
+        checks.push({ skill, characteristic: skill, target, roll, total, success: roll !== 2 && total >= target });
+      } else if (PSIONIC_TALENTS.includes(skill)) {
+        const skillLevel = skills[skill] ?? -3;
+        const total = roll + skillLevel + modifier(stats.Psi ?? 0);
+        checks.push({ skill, characteristic: 'Psi', target, roll, total, success: roll !== 2 && total >= target });
+      } else {
+        const skillLevel = skills[skill] ?? skills[skill.split(' (')[0]] ?? -3;
+        const characteristic = skillCheckCharacteristic(skill);
+        const total = roll + skillLevel + modifier(stats[characteristic] ?? 0);
+        checks.push({ skill, characteristic, target, roll, total, success: roll !== 2 && total >= target });
+      }
     }
     match = regex.exec(text);
   }
@@ -2033,6 +2383,7 @@ function snapshotEffectState(stats, skills, state) {
       blockedCareers: [...state.pending.blockedCareers],
       autoQualifyCareers: [...state.pending.autoQualifyCareers],
     } : null,
+    psionics: state.psionics ? structuredClone(state.psionics) : null,
   };
 }
 
@@ -2071,6 +2422,16 @@ function diffEffectState(before, stats, skills, state) {
     for (const career of state.pending.blockedCareers) {
       if (!before.pending.blockedCareers.includes(career)) applied.push(`${career} re-enlistment blocked`);
     }
+  }
+  if (before.psionics && state.psionics) {
+    if (state.psionics.trauma !== before.psionics.trauma) {
+      applied.push(`Psionic Trauma ${signed(state.psionics.trauma - before.psionics.trauma)}`);
+    }
+    appendNew(applied, 'Psionic talent modifier', before.psionics.talentDms, state.psionics.talentDms, (item) => `${signed(item.modifier)} DM`);
+    appendNew(applied, 'Psionic power modifier', before.psionics.powerDms, state.psionics.powerDms, (item) => `${signed(item.modifier)} DM`);
+    appendNew(applied, 'Psionic efficiency', before.psionics.efficientPowers, state.psionics.efficientPowers);
+    appendNew(applied, 'Psionic power loss', before.psionics.lostPowers, state.psionics.lostPowers);
+    appendNew(applied, 'Psionic note', before.psionics.notes, state.psionics.notes);
   }
   return applied;
 }
@@ -2324,22 +2685,43 @@ function isSkillLike(text) {
   const base = specialtyBase(cleaned);
   if (base && SKILL_SPECIALTIES[base]) return true;
   return CORE_SKILLS.some((skill) => skill.toLowerCase() === cleaned.toLowerCase())
+    || PSION_BOOK04_SKILLS.has(cleaned)
     || /^(Network|Cover Identity|Lore|Gambling)$/i.test(cleaned);
 }
 
 function normalizeSkillName(text) {
-  return String(text)
+  const cleaned = String(text)
     .replace(/^(Roll|Throw|either|or)\s+/i, '')
     .replace(/Jack of All Trades/i, 'Jack of all Trades')
+    .replace(/\bDiplomacy\b/i, 'Diplomat')
+    .replace(/\bGambling\b/i, 'Gambler')
+    .replace(/\bComputer\b/i, 'Computers')
+    .replace(/\bPersuasion\b/i, 'Persuade')
+    .replace(/\bRemote Ops\b/i, 'Remote Operations')
+    .replace(/\bVehicle\b/i, 'Drive')
     .replace(/\s*\(any\)/i, '')
     .replace(/\s+skill$/i, '')
     .replace(/^any\s+/i, '')
     .replace(/'+$/g, '')
     .trim();
+  const statMap = {
+    Strength: 'Str',
+    Dexterity: 'Dex',
+    Endurance: 'End',
+    Intelligence: 'Int',
+    Education: 'Edu',
+    Social: 'Soc',
+    'Social Standing': 'Soc',
+  };
+  return statMap[cleaned] ?? cleaned;
 }
 
 function resolveAwardedSkill(rng, skills, rawSkill) {
+  const openChoice = resolveOpenSkillChoice(rng, skills, rawSkill);
+  if (openChoice) return openChoice;
   const cleaned = normalizeSkillName(rawSkill);
+  const psionicTalent = resolvePsionicTalentAward(rng, skills, rawSkill, cleaned);
+  if (psionicTalent) return psionicTalent;
   const scienceSkill = resolveScienceSkill(rng, skills, rawSkill, cleaned);
   if (scienceSkill) return scienceSkill;
   const base = specialtyBase(rawSkill) ?? specialtyBase(cleaned);
@@ -2365,6 +2747,62 @@ function resolveAwardedSkill(rng, skills, rawSkill) {
   return rng ? choice(rng, weighted) : weighted[0];
 }
 
+function resolveOpenSkillChoice(rng, skills, rawSkill) {
+  const text = String(rawSkill).replace(/'+$/g, '').trim();
+  if (!text) return null;
+  if (/^(?:Any\s+)?Skill$/i.test(text)) {
+    return resolveAwardedSkill(rng, skills, pick(rng, RANDOM_SKILL_POOL));
+  }
+  const options = splitTopLevelList(text)
+    .map((item) => item.replace(/\s+[01]\b.*$/i, '').trim())
+    .filter(Boolean);
+  if (options.length <= 1) return null;
+  if (!options.every(isResolvableSkillOption)) return null;
+  return resolveAwardedSkill(rng, skills, pick(rng, options));
+}
+
+function isResolvableSkillOption(option) {
+  const cleaned = normalizeSkillName(option);
+  if ([...STAT_NAMES, 'Psi'].includes(cleaned)) return false;
+  if (/^(?:Any\s+)?Skill$/i.test(option)) return true;
+  return isSkillLike(option);
+}
+
+function pick(rng, items) {
+  return rng ? choice(rng, items) : items[0];
+}
+
+function resolvePsionicTalentAward(rng, skills, rawSkill, cleaned) {
+  const text = String(rawSkill).replace(/'+$/g, '').trim();
+  const normalized = String(cleaned).replace(/\s+Talent$/i, '').trim();
+  if (PSIONIC_TALENTS.includes(normalized)) return normalized;
+  if (/^(?:New\s+)?Basic (?:Psi(?:onic)? )?Talent$/i.test(text)
+    || /^Basic (?:Psi(?:onic)? )?Talent$/i.test(cleaned)
+    || /^Training in 1 Talent$/i.test(cleaned)) {
+    return choosePsionicTalent(rng, skills, BASIC_PSIONIC_TALENTS, { preferNew: true });
+  }
+  if (/^(?:New\s+)?Advanced Talent$/i.test(text) || /^Advanced Talent$/i.test(cleaned)) {
+    return choosePsionicTalent(rng, skills, ADVANCED_PSIONIC_TALENTS, { preferNew: true });
+  }
+  if (/^Psi Talent$/i.test(cleaned) || /Talent \(any already trained in\)/i.test(text)) {
+    return choosePsionicTalent(rng, skills, PSIONIC_TALENTS, { trainedOnly: true })
+      ?? choosePsionicTalent(rng, skills, BASIC_PSIONIC_TALENTS, { preferNew: true });
+  }
+  return null;
+}
+
+function knownPsionicTalents(skills, pool = PSIONIC_TALENTS) {
+  return pool.filter((talent) => (skills[talent] ?? -1) >= 0);
+}
+
+function choosePsionicTalent(rng, skills, pool = BASIC_PSIONIC_TALENTS, { preferNew = false, trainedOnly = false } = {}) {
+  const known = knownPsionicTalents(skills, pool);
+  if (trainedOnly) return known.length ? choice(rng, known) : null;
+  const missing = pool.filter((talent) => !known.includes(talent));
+  const options = preferNew && missing.length ? missing : pool;
+  return options.length ? choice(rng, options) : null;
+}
+
 function resolveScienceSkill(rng, skills, rawSkill, cleaned) {
   const text = String(rawSkill).replace(/'+$/g, '').trim();
   const genericScience = /^(?:Any\s+)?Science$/i.test(text) || /^Science$/i.test(cleaned);
@@ -2373,6 +2811,7 @@ function resolveScienceSkill(rng, skills, rawSkill, cleaned) {
   const specialtyMatch = text.match(/^Science\s*\(([^)]+)\)$/i);
   if (!specialtyMatch) return null;
   const specialty = normalizeScienceSpecialty(specialtyMatch[1]);
+  if (['Psionics', 'Temporal', 'Dimensional'].includes(specialty)) return `Science (${specialty})`;
   const scienceSkill = scienceSkillForSpecialty(specialty) ?? chooseScienceSkill(rng, skills);
   return `${scienceSkill} (${specialty})`;
 }
@@ -2387,7 +2826,9 @@ function chooseScienceSkill(rng, skills) {
 
 function normalizeScienceSpecialty(specialty) {
   const cleaned = normalizeSkillName(specialty).toLowerCase();
-  if (cleaned === 'psionology') return 'psionicology';
+  if (cleaned === 'psi' || cleaned === 'psionology' || cleaned === 'psionicology' || cleaned === 'psionics') return 'Psionics';
+  if (cleaned === 'temporal') return 'Temporal';
+  if (cleaned === 'dimensional') return 'Dimensional';
   return cleaned;
 }
 
@@ -2553,29 +2994,40 @@ function buildCombatTable(equipment, skills, stats) {
     .sort((a, b) => a.weapon.localeCompare(b.weapon));
 }
 
-function buildPsionics(skills, stats, terms, options) {
+function buildPsionics(skills, stats, terms = [], options = {}, psionState = null) {
   const talents = PSIONIC_TALENTS
-    .filter((talent) => skills[talent] !== undefined)
+    .filter((talent) => (skills[talent] ?? -1) >= 0)
     .map((talent) => ({
       name: talent,
       level: skills[talent],
       powers: PSIONIC_POWERS[talent] ?? [],
     }));
-  const psionCareer = terms.some((term) => term.Career === 'Psion');
-  const psionicMode = Boolean(options.psi);
-  if (!talents.length && !psionCareer && !psionicMode) return null;
-  const inferredTalents = talents.length ? talents : [{
-    name: 'Latent Talent',
-    level: 0,
-    powers: ['Untrained psionic potential'],
-  }];
+  if (!talents.length) return null;
+  const trauma = psionState?.trauma ?? 0;
   return {
     rating: stats.Psi ?? 0,
-    talents: inferredTalents,
-    powers: inferredTalents.flatMap((talent) => talent.powers.map((power) => ({
+    points: {
+      current: stats.Psi ?? 0,
+      maximum: stats.Psi ?? 0,
+      recovery: '1 Psi point per hour, beginning three hours after last psionic use',
+    },
+    trauma,
+    traumaEffect: trauma > 0
+      ? `${signed(-trauma)} DM to psionic Talent checks; +${trauma} Psi cost to each power`
+      : null,
+    modifiers: {
+      talents: psionState?.talentDms ?? [],
+      powers: psionState?.powerDms ?? [],
+      efficientPowers: psionState?.efficientPowers ?? [],
+      lostPowers: psionState?.lostPowers ?? [],
+      notes: psionState?.notes ?? [],
+    },
+    talents,
+    powers: talents.flatMap((talent) => talent.powers.map((power) => ({
       talent: talent.name,
       name: power,
       level: talent.level,
+      traumaCostIncrease: trauma,
     }))),
   };
 }
@@ -2904,7 +3356,6 @@ export function formatCharacterText(character) {
     ? [...new Set(character.combat.map((i) => i.weapon))].map((w) => { const item = character.combat.find((i) => i.weapon === w); const c = combatCounts.get(w); return `${w}${c > 1 ? ` (x${c})` : ''} ${signed(item.attackDm)} (${item.damage}, ${item.range})`; }).join('; ')
     : 'None'}`;
   const equipment = equipCounts.size ? `\nEquipment: ${[...equipCounts.entries()].map(([n, c]) => c > 1 ? `${n} (x${c})` : n).join(', ')}` : '';
-  const psionics = character.psionics ? `\nPsionics: Psi ${character.psionics.rating}; ${character.psionics.talents.map((talent) => `${talent.name} ${talent.level}`).join(', ')}` : '';
   const personality = character.personality ? `\nPersonality: ${character.personality.type}; ${character.personality.summary}` : '';
   const spacecraft = character.spacecraft?.length
     ? '\n' + character.spacecraft.map((s) => `Spacecraft: ${s.name} (${s.type}) — ${s.ownershipType}`).join('\n')
@@ -2914,7 +3365,7 @@ ${titleCase(character.gender)} ${character.homeworld.name} (${titleCase(characte
 UPP: ${character.upp} [${character.average.toFixed(1)}]
 Bio: ${character.bio.replace(/\n\n/g, ' ')}
 Skills: ${skills}
-Benefits: ${benefits || 'None'}${equipment}${combat}${spacecraft}${psionics}${personality}
+Benefits: ${benefits || 'None'}${equipment}${combat}${spacecraft}${personality}
 Seed: ${character.seed}`;
 }
 
@@ -2926,10 +3377,14 @@ function signed(value) {
 
 export function availableSkillTables(career, spec, stats, commissioned = false) {
   const tabs = ['Personal Development', 'Service', 'Specialization'];
-  const table = gameData.SKILLS[`${career}|${spec}`] ?? gameData.SKILLS['Drifter|Wanderer'];
-  if (career !== 'Drifter' && table.length > 24 && stats.Edu >= 8) tabs.push('Advanced Education');
+  const table = careerSkillTable(career, spec) ?? gameData.SKILLS['Drifter|Wanderer'];
+  if (career !== 'Drifter' && table.length > 24 && stats.Edu >= advancedEducationMinimum(career)) tabs.push('Advanced Education');
   if (commissioned && MILITARY_CAREERS.has(career)) tabs.push('Officer');
   return tabs;
+}
+
+function advancedEducationMinimum(career) {
+  return PSION_BOOK04.advancedEducationMin[career] ?? 8;
 }
 
 export function skillRollOnTable(rng, stats, skills, career, spec, tableName, history) {
@@ -2958,6 +3413,8 @@ export {
   startCareerSegment,
   careerTermCount,
   basicTrainingCount,
+  basicTrainingSkillTable,
+  resolveBasicTraining,
   getSkillSlice,
   gainSkill,
   normalizeSpecialtySkills,

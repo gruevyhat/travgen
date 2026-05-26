@@ -578,18 +578,6 @@
   padding: 14px;
 }
 
-.infoRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  align-items: start;
-}
-
-.infoRow > * {
-  flex: 1 1 220px;
-  min-width: 0;
-}
-
 .sheetPanel {
   min-width: 0;
   border: 1px solid rgba(185, 199, 188, 0.18);
@@ -729,32 +717,6 @@
 
 .personalityGrid .metric {
   flex: 0 1 160px;
-}
-
-.powerList {
-  display: grid;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.powerList div {
-  display: grid;
-  gap: 4px;
-  padding: 9px;
-  border: 1px solid rgba(185, 199, 188, 0.16);
-  border-radius: 6px;
-  background: rgba(10, 16, 18, 0.36);
-}
-
-.powerList strong {
-  color: #f1ead8;
-  font-size: 0.86rem;
-}
-
-.powerList span {
-  color: #b9c7bc;
-  font-size: 0.8rem;
-  line-height: 1.35;
 }
 
 .infoSection h3 {
@@ -1507,7 +1469,8 @@
 /* Ship schematic deckplan */
 .schematicBlock {
   overflow: hidden;
-  background: rgba(5, 10, 10, 0.65);
+  background: transparent;
+  line-height: 0;
   border-top: 1px solid rgba(169, 194, 188, 0.1);
   border-bottom: 1px solid rgba(169, 194, 188, 0.1);
 }
@@ -1881,6 +1844,26 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+
+.psiControls {
+  border-top-color: rgba(123, 183, 181, 0.22);
+}
+
+.psiControls .healthApplyBtn {
+  border-color: rgba(123, 183, 181, 0.5);
+  background: rgba(123, 183, 181, 0.12);
+  color: #9ed7d5;
+}
+
+.psiControls .healthApplyBtn:hover {
+  background: rgba(123, 183, 181, 0.22);
+}
+
+.psiStatus {
+  border: 1px solid rgba(123, 183, 181, 0.5);
+  background: rgba(123, 183, 181, 0.12);
+  color: #9ed7d5;
 }
 
 .healthWounded {

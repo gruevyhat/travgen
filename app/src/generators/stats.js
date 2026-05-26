@@ -52,19 +52,20 @@ export function adjustPsiValue(value, psi = '', values = {}) {
     return value + modifier(values.Int);
   }
   if (psi === 'space opera') {
-    return Math.trunc(value * 1.5);
+    return Math.ceil(value * 1.5);
   }
   if (psi === 'science fantasy') {
     return value * 2;
   }
   if (psi === 'transcendent') {
-    return Math.trunc(value * 2.5);
+    return Math.ceil(value * 2.5);
   }
   return value;
 }
 
 export function rollPsiValue(rng, method = 'normal', psi = '', values = {}) {
-  return adjustPsiValue(rollStat(rng, method), psi, values);
+  void method;
+  return adjustPsiValue(d6(rng, 2), psi, values);
 }
 
 export function generateStats({ method = 'normal', psi = '', seed = '' } = {}) {

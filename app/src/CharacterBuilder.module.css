@@ -540,6 +540,25 @@
   cursor: grab;
 }
 
+.psiRollBlock {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.psiRollRow {
+  cursor: default;
+  background: var(--surface-2);
+}
+
+.psiRollRow:hover {
+  background: var(--surface-2);
+}
+
+.statFixedHandle {
+  width: 20px;
+}
+
 /* ── Back button ─────────────────────────────────────────────────────────── */
 
 .backBtn {

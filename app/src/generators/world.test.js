@@ -18,4 +18,14 @@ describe('world generator', () => {
     const lawChar = world.upp.slice(6, 7);
     expect(lawChar).toBe('J');
   });
+
+  it('adds a deterministic random psi tech rating', () => {
+    const world = generateWorld({ seed: 'psi-tech-world' });
+    const again = generateWorld({ seed: 'psi-tech-world' });
+
+    expect(world.psiTechLevel).toBeGreaterThanOrEqual(0);
+    expect(world.psiTechLevel).toBeLessThanOrEqual(16);
+    expect(world.psiTechDesc).toBeTruthy();
+    expect(again.psiTechLevel).toBe(world.psiTechLevel);
+  });
 });

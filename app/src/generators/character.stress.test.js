@@ -4,7 +4,7 @@ import { generateCharacter } from './character.js';
 
 const STRESS_SEEDS = Array.from({ length: 32 }, (_, index) => `stress-${index.toString().padStart(2, '0')}`);
 const UNRESOLVED_RULE_TEXT = /Life Event\. Roll|Roll on the Life Events table|page 34|during character creation|\(any\)/i;
-const UNRESOLVED_SKILL_NAME = /^(Any\b|Any Skill\b|Any Art\b)|\(any\)/i;
+const UNRESOLVED_SKILL_NAME = /^(Any\b|Any Skill\b|Any Art\b|Skill$)|\(any\)/i;
 
 const STRESS_CASES = [
   {

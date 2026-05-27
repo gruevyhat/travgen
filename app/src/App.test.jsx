@@ -63,6 +63,23 @@ describe('App', () => {
     }
   });
 
+  it('renders the pointcrawl map on the Adventure generator', () => {
+    const previousUrl = window.location.href;
+    try {
+      window.history.pushState(null, '', '?tool=adventure&seed=pointcrawl-demo');
+      const markup = renderToString(<App />);
+
+      expect(markup).toContain('Adventure Generator');
+      expect(markup).toContain('Pointcrawl Map');
+      expect(markup).toContain('aria-label="Pointcrawl routes"');
+      expect(markup).toContain('role="img"');
+      expect(markup).toContain('Objective');
+      expect(markup).toContain('Opposition');
+    } finally {
+      window.history.pushState(null, '', previousUrl);
+    }
+  });
+
   it('hydrates generator state from URL search params', () => {
     const state = appStateFromSearch('?tool=character&seed=bead1234&terms=4&psi=science+fantasy&race=Vargr&exp=psion,agent&path=Agent:Law+Enforcement');
 

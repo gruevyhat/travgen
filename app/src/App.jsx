@@ -1011,6 +1011,7 @@ function AdventureOutput({ adventure }) {
             <div><dt>Reward</dt><dd style={{ textTransform: 'capitalize' }}>{adventure.reward}</dd></div>
           </dl>
         </div>
+        {adventure.pointcrawl ? <PointcrawlPanel pointcrawl={adventure.pointcrawl} /> : null}
         <div className={styles.sheetPanel}>
           <div className={styles.sectionHeader}>
             <p className={styles.kicker}>Complications</p>
@@ -1030,6 +1031,107 @@ function AdventureOutput({ adventure }) {
       </div>
     </div>
   );
+}
+
+const POINTCRAWL_WIDTH = 1000;
+const POINTCRAWL_HEIGHT = 560;
+
+function PointcrawlPanel({ pointcrawl }) {
+  const nodeById = new Map(pointcrawl.nodes.map((node) => [node.id, node]));
+  const routes = pointcrawl.routes
+    .map((route) => ({ ...route, fromNode: nodeById.get(route.from), toNode: nodeById.get(route.to) }))
+    .filter((route) => route.fromNode && route.toNode);
+
+  return (
+    <div className={`${styles.sheetPanel} ${styles.pointcrawlPanel}`}>
+      <div className={styles.sectionHeader}>
+        <p className={styles.kicker}>Pointcrawl</p>
+        <h3>Pointcrawl Map</h3>
+      </div>
+      <div className={styles.pointcrawlLayout}>
+        <div className={styles.pointcrawlMapColumn}>
+          <svg className={styles.pointcrawlSvg} viewBox={`0 0 ${POINTCRAWL_WIDTH} ${POINTCRAWL_HEIGHT}`} role="img" aria-label={`${pointcrawl.title} map`}>
+            <rect className={styles.pointcrawlMapBg} x="0" y="0" width={POINTCRAWL_WIDTH} height={POINTCRAWL_HEIGHT} />
+            {routes.map((route, index) => (
+              <path
+                key={`${route.from}-${route.to}-${route.label}`}
+                className={pointcrawlRouteClass(route.risk)}
+                d={pointcrawlRoutePath(route.fromNode, route.toNode, index)}
+              />
+            ))}
+            {pointcrawl.nodes.map((node) => {
+              const { x, y } = pointcrawlPoint(node);
+              return (
+                <g key={node.id} className={pointcrawlNodeClass(node.kind)} transform={`translate(${x} ${y})`}>
+                  <circle r="29" />
+                  <text x="0" y="8" textAnchor="middle">{node.number}</text>
+                </g>
+              );
+            })}
+          </svg>
+          <dl className={styles.pointcrawlRoutes} aria-label="Pointcrawl routes">
+            {routes.map((route) => (
+              <div key={`${route.from}-${route.to}-${route.label}`}>
+                <dt>{route.fromNode.number}-{route.toNode.number}</dt>
+                <dd>
+                  <strong>{route.label}</strong>
+                  <span>{route.risk}</span>
+                  <p>{route.detail}</p>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <ol className={styles.pointcrawlSites}>
+          {pointcrawl.nodes.map((node) => (
+            <li key={node.id}>
+              <span>{node.number}</span>
+              <div>
+                <strong>{node.label}</strong>
+                <small>{node.kind}</small>
+                <p>{node.detail}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  );
+}
+
+function pointcrawlPoint(node) {
+  return {
+    x: (node.x / 100) * POINTCRAWL_WIDTH,
+    y: (node.y / 100) * POINTCRAWL_HEIGHT,
+  };
+}
+
+function pointcrawlRoutePath(fromNode, toNode, index) {
+  const from = pointcrawlPoint(fromNode);
+  const to = pointcrawlPoint(toNode);
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const length = Math.max(1, Math.hypot(dx, dy));
+  const bend = Math.min(56, length * 0.13) * (index % 2 === 0 ? 1 : -1);
+  const midX = (from.x + to.x) / 2 - (dy / length) * bend;
+  const midY = (from.y + to.y) / 2 + (dx / length) * bend;
+  return `M ${from.x} ${from.y} Q ${midX} ${midY} ${to.x} ${to.y}`;
+}
+
+function pointcrawlRouteClass(risk) {
+  return [
+    styles.pointcrawlRoute,
+    risk === 'High' ? styles.pointcrawlRouteHigh : '',
+    risk === 'Moderate' ? styles.pointcrawlRouteModerate : '',
+  ].filter(Boolean).join(' ');
+}
+
+function pointcrawlNodeClass(kind) {
+  return [
+    styles.pointcrawlNode,
+    kind === 'Objective' ? styles.pointcrawlNodeObjective : '',
+    kind === 'Opposition' ? styles.pointcrawlNodeOpposition : '',
+  ].filter(Boolean).join(' ');
 }
 
 function CharacterOutput({ character, showHistory, psionBookEnabled = false }) {
@@ -1965,6 +2067,8 @@ function formatAdventureMarkdown(adventure) {
 
 ${adventure.hook}
 
+${formatPointcrawlMarkdown(adventure.pointcrawl)}
+
 ## Complications
 
 ${adventure.complications.map((c) => `- ${c}`).join('\n')}
@@ -1973,6 +2077,35 @@ ${adventure.complications.map((c) => `- ${c}`).join('\n')}
 
 ${adventure.twist}
 `;
+}
+
+function formatPointcrawlMarkdown(pointcrawl) {
+  if (!pointcrawl) return '';
+  const nodeById = new Map(pointcrawl.nodes.map((node) => [node.id, node]));
+  const sites = pointcrawl.nodes
+    .map((node) => `${node.number}. ${node.label} (${node.kind}) - ${node.detail}`)
+    .join('\n');
+  const routes = pointcrawl.routes
+    .map((route) => {
+      const from = nodeById.get(route.from);
+      const to = nodeById.get(route.to);
+      if (!from || !to) return null;
+      return `- ${from.number}-${to.number}: ${route.label} [${route.risk}] - ${route.detail}`;
+    })
+    .filter(Boolean)
+    .join('\n');
+
+  return `## Pointcrawl Map
+
+${pointcrawl.title}
+
+### Sites
+
+${sites}
+
+### Routes
+
+${routes}`;
 }
 
 export function formatCharacterMarkdown(character) {

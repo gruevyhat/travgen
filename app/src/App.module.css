@@ -1501,6 +1501,184 @@
   grid-column: 1 / -1;
 }
 
+.pointcrawlPanel {
+  grid-column: 1 / -1;
+}
+
+.pointcrawlLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(260px, 0.92fr);
+  gap: 14px;
+  align-items: start;
+  margin-top: 12px;
+}
+
+.pointcrawlMapColumn {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pointcrawlSvg {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1000 / 560;
+  border: 1px solid rgba(185, 199, 188, 0.18);
+  border-radius: 7px;
+  background:
+    linear-gradient(rgba(185, 199, 188, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(185, 199, 188, 0.06) 1px, transparent 1px),
+    rgba(7, 13, 15, 0.88);
+  background-size: 40px 40px;
+}
+
+.pointcrawlMapBg {
+  fill: rgba(8, 15, 17, 0.26);
+}
+
+.pointcrawlRoute {
+  fill: none;
+  stroke: rgba(128, 162, 156, 0.7);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.pointcrawlRouteModerate {
+  stroke: rgba(214, 162, 58, 0.7);
+}
+
+.pointcrawlRouteHigh {
+  stroke: rgba(199, 101, 79, 0.74);
+  stroke-dasharray: 16 12;
+}
+
+.pointcrawlNode circle {
+  fill: #142626;
+  stroke: #d6a23a;
+  stroke-width: 5;
+}
+
+.pointcrawlNode text {
+  fill: #f1ead8;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.pointcrawlNodeObjective circle {
+  fill: #26341f;
+  stroke: #9fbf71;
+}
+
+.pointcrawlNodeOpposition circle {
+  fill: #3a2022;
+  stroke: #d78068;
+}
+
+.pointcrawlSites {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pointcrawlSites li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 9px;
+  padding: 0 0 8px;
+  border-bottom: 1px solid rgba(185, 199, 188, 0.12);
+}
+
+.pointcrawlSites li + li {
+  padding-top: 8px;
+}
+
+.pointcrawlSites li > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgba(214, 162, 58, 0.56);
+  border-radius: 999px;
+  background: rgba(214, 162, 58, 0.14);
+  color: #f0bf5b;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.pointcrawlSites strong {
+  display: block;
+  color: #f1ead8;
+  font-size: 0.84rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.pointcrawlSites small {
+  display: block;
+  margin-top: 2px;
+  color: #9fb4af;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.pointcrawlSites p,
+.pointcrawlRoutes p {
+  margin: 3px 0 0;
+  color: #cbbf9f;
+  font-size: 0.76rem;
+  line-height: 1.35;
+}
+
+.pointcrawlRoutes {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid rgba(185, 199, 188, 0.14);
+}
+
+.pointcrawlRoutes div {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid rgba(185, 199, 188, 0.1);
+}
+
+.pointcrawlRoutes dt {
+  color: #f0bf5b;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.pointcrawlRoutes dd {
+  min-width: 0;
+  margin: 0;
+}
+
+.pointcrawlRoutes strong {
+  color: #f1ead8;
+  font-size: 0.78rem;
+  text-transform: capitalize;
+}
+
+.pointcrawlRoutes span {
+  display: inline-block;
+  margin-left: 7px;
+  color: #9fb4af;
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
 /* Homeworld panel */
 .homeworldPanel {
   /* inherits from .sheetPanel */
@@ -2021,6 +2199,10 @@
 
   .quickGrid,
   .assetGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .pointcrawlLayout {
     grid-template-columns: 1fr;
   }
 
